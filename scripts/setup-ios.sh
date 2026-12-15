@@ -21,4 +21,4 @@ fi
 bunx cap sync ios
 echo ""
 echo "완료. Xcode: bun run ios:open"
-echo "AlarmKit entitlement: docs/IOS_NATIVE_ALARM.md"
+echo "AlarmKit 설정은 docs/setup/IOS_NATIVE_ALARM.md 참고"

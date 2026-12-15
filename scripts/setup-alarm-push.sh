@@ -18,7 +18,7 @@ fi
 
 if [[ ! -f .env.alarm-push.local ]]; then
   echo ".env.alarm-push.local 파일이 없습니다. 예시를 복사하세요:"
-  echo "  cp alarm-push.env.example .env.alarm-push.local"
+  echo "  cp -n docs/setup/alarm-push.env.example .env.alarm-push.local"
   exit 1
 fi
 
