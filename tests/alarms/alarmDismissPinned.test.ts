@@ -7,7 +7,7 @@ import {
   saveDismissPhrase,
   saveManualDismissPhrase,
   PINNED_DATE_KEY,
-} from '../../src/lib/alarmDismissPhrase'
+} from '../../src/lib/alarms/dismiss/alarmDismissPhrase'
 
 installAlarmBrowser()
 

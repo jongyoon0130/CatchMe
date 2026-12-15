@@ -27,9 +27,9 @@ class MemoryStorage implements Storage {
 }
 globalThis.localStorage = new MemoryStorage()
 
-import { resolveEffectiveApiKey } from '../../src/lib/geminiApiKey'
-import { buildSettingsCloudPayload, syncSettingsOnLogin } from '../../src/lib/settingsSync'
-import { loadStoredApiKey, saveApiKey } from '../../src/lib/storage'
+import { resolveEffectiveApiKey } from '../../src/lib/ai/geminiApiKey'
+import { buildSettingsCloudPayload, syncSettingsOnLogin } from '../../src/lib/sync/settingsSync'
+import { loadStoredApiKey, saveApiKey } from '../../src/lib/storage/storage'
 
 const SECRET = 'AIzaSy-test-only-not-a-real-key'
 
@@ -63,7 +63,7 @@ describe('앱에 키를 내장하지 않는다', () => {
 
   test('소스에 VITE_GEMINI_API_KEY 참조가 없다', async () => {
     // 있으면 Vite가 빌드 결과물에 값을 글자 그대로 넣는다.
-    const files = ['src/lib/geminiApiKey.ts', 'src/lib/storage.ts', 'src/lib/settingsSync.ts']
+    const files = ['src/lib/ai/geminiApiKey.ts', 'src/lib/storage/storage.ts', 'src/lib/sync/settingsSync.ts']
     for (const f of files) {
       const text = await Bun.file(f).text()
       expect(text).not.toContain('import.meta.env.VITE_GEMINI_API_KEY')

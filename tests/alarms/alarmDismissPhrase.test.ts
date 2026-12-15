@@ -2,9 +2,9 @@ import { describe, expect, it } from 'bun:test'
 import {
   isDismissPhraseComplete,
   normalizeDismissPhrase,
-} from '../../src/lib/alarmDismissPhrase'
-import { buildFallbackDismissPhrase } from '../../src/lib/alarmDismissPhraseEngine'
-import type { AlarmDismissContext } from '../../src/lib/alarmDismissContext'
+} from '../../src/lib/alarms/dismiss/alarmDismissPhrase'
+import { buildFallbackDismissPhrase } from '../../src/lib/alarms/dismiss/alarmDismissPhraseEngine'
+import type { AlarmDismissContext } from '../../src/lib/alarms/dismiss/alarmDismissContext'
 
 describe('alarmDismissPhrase', () => {
   it('normalizes to at most 4 non-empty lines', () => {

@@ -1,4 +1,4 @@
-import type { AlarmAlertMode } from '../../lib/alarmAlertMode'
+import type { AlarmAlertMode } from '../../lib/alarms/alarmAlertMode'
 
 type Props = {
   mode: AlarmAlertMode

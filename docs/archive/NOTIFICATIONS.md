@@ -296,7 +296,7 @@ VAPID 공개키를 Vercel에 넣다가 **새 변수를 만드는 대신 기존 `
 **설계 요점(왜 이렇게):**
 - "오늘 이 시각의 할 일 찾기"는 복잡한 트리 탐색이라 서버에서 다시 짜지 않고, **앱이 검증된
   로직으로 예약표를 평평하게 펼쳐** 두고 크론은 "지금 == 예약 시각?"만 본다
-  (`src/lib/notifyReminders.ts` → `reminderSync.ts` → `futureme_reminders`).
+  (`src/lib/notifications/notifyReminders.ts` → `reminderSync.ts` → `futureme_reminders`).
 - 수동 SQL로 예약을 넣는 테스트는 **취약하다**: 앱이 동기화하면 예약표를 통째로 갈아끼워
   수동 예약이 지워진다. **진짜 시간 붙은 할 일**로 만든 예약만 살아남는다(재동기화 때
   똑같이 다시 만들어지므로). 시험은 반드시 실제 할 일로 할 것.

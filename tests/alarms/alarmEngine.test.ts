@@ -9,7 +9,7 @@ import {
   formatAlarmTitle,
   isAlarmDue,
   type ScheduledAlarm,
-} from '../../src/lib/alarmEngine'
+} from '../../src/lib/alarms/alarmEngine'
 
 const sampleItem = {
   id: 'todo-1',

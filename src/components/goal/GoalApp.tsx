@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { getGoalAppProfile } from '../../lib/goalAppOwner'
-import { loadGoalPlans } from '../../lib/goalPlanStore'
+import { getGoalAppProfile } from '../../lib/goals/goalAppOwner'
+import { loadGoalPlans } from '../../lib/goals/goalPlanStore'
 import { GoalPlanSheet } from './GoalPlanSheet'
 
 export function GoalApp() {

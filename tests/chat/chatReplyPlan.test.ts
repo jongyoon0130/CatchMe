@@ -6,7 +6,7 @@ import {
   buildReplyPlan,
   getUnansweredUserMessages,
   insertReplyAfterUser,
-} from '../../src/lib/chatReplyPlan'
+} from '../../src/lib/chat/chatReplyPlan'
 
 let seq = 0
 function msg(role: 'user' | 'self', content: string): ChatMessage {

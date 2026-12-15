@@ -5,8 +5,8 @@ import {
   parseTaskTime24,
   toTaskTime24,
   type TaskTimeField,
-} from '../../lib/goalTaskTime'
-import { ALARM_HOUR12_OPTIONS, ALARM_MINUTE_OPTIONS } from '../../lib/alarmTime'
+} from '../../lib/goals/goalTaskTime'
+import { ALARM_HOUR12_OPTIONS, ALARM_MINUTE_OPTIONS } from '../../lib/alarms/alarmTime'
 import { AlarmWheelColumn, WHEEL_HEIGHT } from '../alarm/AlarmWheelColumn'
 
 interface Props {

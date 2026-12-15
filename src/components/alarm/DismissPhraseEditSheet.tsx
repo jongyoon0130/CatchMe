@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock'
-import { normalizeDismissPhrase, saveManualDismissPhrase } from '../../lib/alarmDismissPhrase'
-import { generateDismissPhraseWithAI } from '../../lib/alarmDismissPhraseEngine'
+import { normalizeDismissPhrase, saveManualDismissPhrase } from '../../lib/alarms/dismiss/alarmDismissPhrase'
+import { generateDismissPhraseWithAI } from '../../lib/alarms/dismiss/alarmDismissPhraseEngine'
 
 interface Props {
   alarmId: string

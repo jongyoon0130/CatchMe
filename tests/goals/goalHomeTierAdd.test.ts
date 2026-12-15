@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
-import { aggregateForDate } from '../../src/lib/goalHierarchyEngine'
-import { insertTierGoalAtDate } from '../../src/lib/goalHierarchyMutations'
+import { aggregateForDate } from '../../src/lib/goals/goalHierarchyEngine'
+import { insertTierGoalAtDate } from '../../src/lib/goals/goalHierarchyMutations'
 
 const DATE = new Date('2026-07-16T12:00:00')
 

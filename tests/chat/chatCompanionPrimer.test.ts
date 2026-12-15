@@ -18,8 +18,8 @@ class MemStorage implements Storage {
 globalThis.localStorage = new MemStorage()
 
 import { describe, expect, it } from 'bun:test'
-import { buildSystemPrompt, analyzeMessage } from '../../src/lib/selfEngine'
-import { VOICE_EXAMPLES } from '../../src/lib/voiceExamples'
+import { buildSystemPrompt, analyzeMessage } from '../../src/lib/ai/selfEngine'
+import { VOICE_EXAMPLES } from '../../src/lib/ai/voiceExamples'
 import { emptyProfile } from '../../src/types/self'
 
 /** 되묻기 = 물음표로 끝남 */

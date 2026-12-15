@@ -9,11 +9,11 @@ import { ProfileScreen } from './components/profile/ProfileScreen'
 import { AppShell } from './components/nav/AppShell'
 import { DEFAULT_MAIN_TAB, type MainTab } from './components/nav/types'
 import { AuthScreen } from './components/auth/AuthScreen'
-import { APP_NAME } from './lib/brand'
+import { APP_NAME } from './lib/shared/brand'
 import { CatchMeLogo } from './components/brand/CatchMeLogo'
 import { useAuth } from './contexts/AuthContext'
 import { useAlarmScheduler } from './hooks/useAlarmScheduler'
-import { subscribeCloudPushStatus, isCloudPushFailing } from './lib/syncStatus'
+import { subscribeCloudPushStatus, isCloudPushFailing } from './lib/sync/syncStatus'
 import {
   ensureMigrated,
   loadProfileSummaries,
@@ -30,8 +30,8 @@ import {
   saveChatAsync,
   loadModel,
   type ProfileSummary,
-} from './lib/storage'
-import { clearPrimaryProfileId, getPrimaryProfileId, setPrimaryProfileId } from './lib/primaryProfile'
+} from './lib/storage/storage'
+import { clearPrimaryProfileId, getPrimaryProfileId, setPrimaryProfileId } from './lib/profile/primaryProfile'
 
 type Screen = 'list' | 'onboarding' | 'chat'
 

@@ -1,8 +1,8 @@
 // 알림 예약표 생성(2-b)의 순수 로직. 여기가 틀리면 엉뚱한 시각·엉뚱한 할 일에
 // 알림이 간다 — 서버는 이 표를 그대로 믿고 쏘기 때문에, 거르는 건 여기가 마지막이다.
 import { describe, expect, it } from 'bun:test'
-import { deriveReminders, normalizeTime } from '../../src/lib/notifyReminders'
-import type { MiscTodoItem } from '../../src/lib/goalMiscTodos'
+import { deriveReminders, normalizeTime } from '../../src/lib/notifications/notifyReminders'
+import type { MiscTodoItem } from '../../src/lib/goals/goalMiscTodos'
 
 describe('normalizeTime', () => {
   it('올바른 HH:mm만 통과', () => {

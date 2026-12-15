@@ -4,8 +4,8 @@
 // 번들 단위 규칙으로 물러난다.
 import { describe, expect, it } from 'bun:test'
 import type { GoalPlan, PlanCheckItem } from '../../src/types/goalPlan'
-import { mergeGoalDataBundles, type GoalDataBundle } from '../../src/lib/goalDataSync'
-import type { MiscTodoItem } from '../../src/lib/goalMiscTodos'
+import { mergeGoalDataBundles, type GoalDataBundle } from '../../src/lib/sync/goalDataSync'
+import type { MiscTodoItem } from '../../src/lib/goals/goalMiscTodos'
 
 function misc(id: string, over: Partial<MiscTodoItem> = {}): MiscTodoItem {
   return { id, label: id, done: false, tier: 'daily', periodKey: '2026-07-27', ...over }

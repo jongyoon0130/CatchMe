@@ -5,7 +5,7 @@ import {
   hasEnoughMaterial,
   findDeniedMemory,
   parseFutureMemories,
-} from '../../src/lib/futureMemory'
+} from '../../src/lib/ai/futureMemory'
 import { emptyProfile, normalizeFutureSelf } from '../../src/types/self'
 import type { SelfProfile } from '../../src/types/self'
 

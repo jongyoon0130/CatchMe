@@ -5,7 +5,7 @@
 // Supabase를 흉내내지 않는다 — mock.module 은 이 파일 밖 테스트에도 적용돼서
 // 다른 파일을 깨뜨린다(실제로 겪었다). 그래서 순수 함수만 확인한다.
 import { beforeEach, expect, test } from 'bun:test'
-import { aiProxyUrl, buildProxyRequest } from '../../src/lib/aiProxy'
+import { aiProxyUrl, buildProxyRequest } from '../../src/lib/ai/aiProxy'
 
 const SUPABASE_URL = 'https://example-project.supabase.co'
 const TOKEN = 'test-access-token'

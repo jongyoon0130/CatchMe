@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { formatAlarmClockTime } from '../../lib/userAlarms'
-import { isDismissPhraseComplete } from '../../lib/alarmDismissPhrase'
+import { formatAlarmClockTime } from '../../lib/alarms/userAlarms'
+import { isDismissPhraseComplete } from '../../lib/alarms/dismiss/alarmDismissPhrase'
 import {
   dismissMatchProgress,
   hasWrongInput,
   isAwaitingNextLine,
   phraseMatchStates,
   type PhraseCharState,
-} from '../../lib/alarmDismissMatch'
-import { stopAlarmSoundLoop } from '../../lib/alarmSound'
-import { loadAlarmSettings } from '../../lib/alarmStore'
-import { stopNativeActiveAlarm, autoSyncAlarmsToNative } from '../../lib/nativeAlarm'
-import { stopRingingAlarm, markPhraseSessionDone, type RingingAlarm } from '../../lib/alarmRingingStore'
+} from '../../lib/alarms/dismiss/alarmDismissMatch'
+import { stopAlarmSoundLoop } from '../../lib/alarms/alarmSound'
+import { loadAlarmSettings } from '../../lib/alarms/alarmStore'
+import { stopNativeActiveAlarm, autoSyncAlarmsToNative } from '../../lib/alarms/nativeAlarm'
+import { stopRingingAlarm, markPhraseSessionDone, type RingingAlarm } from '../../lib/alarms/alarmRingingStore'
 
 const PHRASE_CLASS =
   'font-serif text-[18px] leading-[1.9] whitespace-pre-wrap break-words tracking-[0.01em]'

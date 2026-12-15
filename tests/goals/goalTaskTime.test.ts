@@ -3,7 +3,7 @@ import {
   formatTaskTimeRange,
   parseTaskTime24,
   toTaskTime24,
-} from '../../src/lib/goalTaskTime'
+} from '../../src/lib/goals/goalTaskTime'
 
 describe('goalTaskTime', () => {
   it('formats range with both, start-only, end-only', () => {

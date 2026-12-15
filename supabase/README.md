@@ -6,11 +6,11 @@
 
 | 확인하려는 동작 | 앱 코드 | 서버 코드 |
 | --- | --- | --- |
-| 로그인과 세션 | [AuthContext](../src/contexts/AuthContext.tsx) · [Supabase 클라이언트](../src/lib/supabase.ts) | Supabase Auth · [Apple 설정](../docs/setup/APPLE_SIGN_IN.md) |
-| 데이터 읽기와 쓰기 | [동기화 순서](../src/lib/syncOrchestrator.ts) · [목표 동기화](../src/lib/goalDataSync.ts) | [기본 스키마와 행 단위 접근 정책](schema.sql) · [변경 이력](migrations/) |
-| AI 대화와 사진 | [호출 경로](../src/lib/aiProxy.ts) | [gemini](functions/gemini/index.ts)에서 세션·모델·사용량을 확인한 뒤 호출 |
-| 일정 알림과 웹 푸시 | [알림 예약](../src/lib/reminderSync.ts) · [구독](../src/lib/pushSubscriptions.ts) | [push-tick](functions/push-tick/index.ts) · [push-send](functions/push-send/index.ts) · [alarm-push](functions/alarm-push/index.ts) |
-| 계정 삭제 | [계정 설정](../src/lib/accountActions.ts) | [delete-account](functions/delete-account/index.ts) |
+| 로그인과 세션 | [AuthContext](../src/contexts/AuthContext.tsx) · [Supabase 클라이언트](../src/lib/shared/supabase.ts) | Supabase Auth · [Apple 설정](../docs/setup/APPLE_SIGN_IN.md) |
+| 데이터 읽기와 쓰기 | [동기화 순서](../src/lib/sync/syncOrchestrator.ts) · [목표 동기화](../src/lib/sync/goalDataSync.ts) | [기본 스키마와 행 단위 접근 정책](schema.sql) · [변경 이력](migrations/) |
+| AI 대화와 사진 | [호출 경로](../src/lib/ai/aiProxy.ts) | [gemini](functions/gemini/index.ts)에서 세션·모델·사용량을 확인한 뒤 호출 |
+| 일정 알림과 웹 푸시 | [알림 예약](../src/lib/notifications/reminderSync.ts) · [구독](../src/lib/notifications/pushSubscriptions.ts) | [push-tick](functions/push-tick/index.ts) · [push-send](functions/push-send/index.ts) · [alarm-push](functions/alarm-push/index.ts) |
+| 계정 삭제 | [계정 설정](../src/lib/auth/accountActions.ts) | [delete-account](functions/delete-account/index.ts) |
 
 [config.toml](config.toml)에서 각 함수의 인증 설정을, [functions/_shared/](functions/_shared/)에서 공통 테이블 이름을 확인할 수 있습니다. 서버 함수용 비밀값을 앱의 환경 변수나 커밋에 넣지 마세요.
 

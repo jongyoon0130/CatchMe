@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
 import type { SelfProfile } from '../../types/self'
-import { FUTURE_YEARS_AHEAD } from '../../lib/brand'
+import { FUTURE_YEARS_AHEAD } from '../../lib/shared/brand'
 import { LIFE_DOMAIN_LABELS } from '../../types/self'
 import {
   buildFutureHeaderChips,
   buildFutureSummaryLine,
   buildPresentSummaryLine,
   buildProfileHeaderChips,
-} from '../../lib/profilePhrases'
+} from '../../lib/profile/profilePhrases'
 
 export function buildProfileIdentityPanel(profile: SelfProfile) {
   const f = profile.future

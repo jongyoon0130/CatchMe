@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { APP_NAME, APP_TAGLINE } from '../../lib/brand'
+import { APP_NAME, APP_TAGLINE } from '../../lib/shared/brand'
 import { CatchMeLogo } from '../brand/CatchMeLogo'
 import { useAuth } from '../../contexts/AuthContext'
-import { hasLocalData } from '../../lib/syncOrchestrator'
+import { hasLocalData } from '../../lib/sync/syncOrchestrator'
 
 function AppleLogo({ className }: { className?: string }) {
   return (

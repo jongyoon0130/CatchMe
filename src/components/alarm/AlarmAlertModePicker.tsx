@@ -1,5 +1,5 @@
-import type { AlarmAlertMode } from '../../lib/alarmAlertMode'
-import { previewAlarmAlertMode } from '../../lib/alarmSound'
+import type { AlarmAlertMode } from '../../lib/alarms/alarmAlertMode'
+import { previewAlarmAlertMode } from '../../lib/alarms/alarmSound'
 import { AlertModePhoneIcon } from './AlarmAlertModeIcons'
 
 const OPTIONS: { id: AlarmAlertMode; label: string }[] = [

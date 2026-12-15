@@ -1,7 +1,7 @@
 // 채팅 메시지 → 계획표 확인 카드 초안
 // 감지(파싱)를 없앤 자리 — 이제 user가 고른 문장이 그대로 초안이 된다.
 import { describe, expect, it } from 'bun:test'
-import { dateKeyOf, messageToTodoTitle, shiftDateKey, todoDraftFromMessage } from '../../src/lib/chatToPlan'
+import { dateKeyOf, messageToTodoTitle, shiftDateKey, todoDraftFromMessage } from '../../src/lib/chat/chatToPlan'
 
 const NOW = new Date('2026-07-22T21:10:00') // 수요일
 

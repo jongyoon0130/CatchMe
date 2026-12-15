@@ -1,6 +1,6 @@
-// 정답지 — 지웅님이 직접 쓴 답. **원본은 src/lib/voiceExamples.ts**(프롬프트가 쓰는 것)이고,
+// 정답지 — 지웅님이 직접 쓴 답. **원본은 src/lib/ai/voiceExamples.ts**(프롬프트가 쓰는 것)이고,
 // 여기선 케이스 id로 찾아 쓸 수 있게 매핑만 한다. 두 벌로 두면 반드시 어긋난다.
-import { VOICE_EXAMPLES } from '../src/lib/voiceExamples'
+import { VOICE_EXAMPLES } from '../src/lib/ai/voiceExamples'
 import { ALL_CASES } from './chatCases'
 
 /** 예비 케이스(held out)의 정답 — 예시에 안 들어가므로 여기 직접 둔다 */

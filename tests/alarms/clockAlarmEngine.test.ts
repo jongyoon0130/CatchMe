@@ -7,8 +7,8 @@ import {
   findNextClockAlarm,
   isClockAlarmDue,
   userAlarmActiveOnDate,
-} from '../../src/lib/clockAlarmEngine'
-import type { UserAlarm } from '../../src/lib/userAlarms'
+} from '../../src/lib/alarms/clockAlarmEngine'
+import type { UserAlarm } from '../../src/lib/alarms/userAlarms'
 
 function alarm(partial: Partial<UserAlarm> & Pick<UserAlarm, 'time'>): UserAlarm {
   return {

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Button } from '../ui'
-import { formatChatTime } from '../../lib/chatDisplay'
-import { maskApiKeyTail, resolveEffectiveApiKey } from '../../lib/geminiApiKey'
-import type { ApiCheckResult } from '../../lib/selfEngine'
-import { getActiveModel, verifyApiKey } from '../../lib/selfEngine'
+import { formatChatTime } from '../../lib/chat/chatDisplay'
+import { maskApiKeyTail, resolveEffectiveApiKey } from '../../lib/ai/geminiApiKey'
+import type { ApiCheckResult } from '../../lib/ai/selfEngine'
+import { getActiveModel, verifyApiKey } from '../../lib/ai/selfEngine'
 import {
   clearApiCheckCache,
   loadApiCheckCache,
@@ -13,7 +13,7 @@ import {
   saveApiCheckCache,
   saveApiKey,
   saveModel,
-} from '../../lib/storage'
+} from '../../lib/storage/storage'
 
 function readInitialApiStatus(): 'idle' | ApiCheckResult {
   const key = resolveEffectiveApiKey()

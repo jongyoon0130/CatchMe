@@ -1,13 +1,13 @@
 // 반복 일정(루틴) — "무슨 날에 할 일을 만들지"의 순수 로직
 // 여기가 틀리면 안 만들어야 할 날에 할 일이 생기거나(압박), 만들어야 할 날에 안 생긴다.
 import { describe, expect, it } from 'bun:test'
-import type { MiscTodoItem } from '../../src/lib/goalMiscTodos'
+import type { MiscTodoItem } from '../../src/lib/goals/goalMiscTodos'
 import {
   describeRoutineDays,
   pendingRoutineOccurrences,
   routineOccursOn,
   type MiscRoutine,
-} from '../../src/lib/goalRoutines'
+} from '../../src/lib/goals/goalRoutines'
 
 const WED = new Date('2026-07-22T09:00:00') // 수요일
 

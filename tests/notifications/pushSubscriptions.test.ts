@@ -6,7 +6,7 @@ import {
   describePushSaveResult,
   toPushRecord,
   type PushSaveResult,
-} from '../../src/lib/pushSubscriptions'
+} from '../../src/lib/notifications/pushSubscriptions'
 
 const ENDPOINT = 'https://web.push.apple.com/QFcJ0bVLr6dO0AwF8uW5pLhMOhK5wTo919ClFe4iAePZM'
 

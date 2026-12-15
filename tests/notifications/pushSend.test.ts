@@ -1,7 +1,7 @@
 // 서버 발송 요청(2-a)의 결과 해석. 폰에서 알림이 안 왔을 때 **왜 안 왔는지**를
 // 화면에서 알 수 있어야 한다 — 서버 로그를 열어보는 건 지웅님 몫이 아니다.
 import { describe, expect, it } from 'bun:test'
-import { describePushSendResult, toSendFailure } from '../../src/lib/pushSend'
+import { describePushSendResult, toSendFailure } from '../../src/lib/notifications/pushSend'
 
 describe('toSendFailure', () => {
   it('구독이 없다는 응답을 알아본다', () => {

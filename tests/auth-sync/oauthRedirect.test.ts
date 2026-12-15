@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { parseOAuthCallbackUrl } from '../../src/lib/oauthRedirect'
+import { parseOAuthCallbackUrl } from '../../src/lib/auth/oauthRedirect'
 
 describe('parseOAuthCallbackUrl', () => {
   test('reads PKCE code from query', () => {

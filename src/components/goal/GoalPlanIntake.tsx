@@ -15,9 +15,9 @@ import {
   emptyGoalIntake,
 } from '../../types/goalPlan'
 import { ROUTINE_FREQUENCY_LABELS, ROUTINE_HISTORY_LABELS } from '../../types/goalPlan'
-import { GOAL_INTAKE_CORE_STEPS, buildIntakeFlow, type GoalIntakeStep } from '../../lib/goalPlannerConfig'
-import { buildGoalPlan, classifyGoalTemplate, migrateGoalPlan } from '../../lib/goalTemplateEngine'
-import { saveGoalPlan } from '../../lib/goalPlanStore'
+import { GOAL_INTAKE_CORE_STEPS, buildIntakeFlow, type GoalIntakeStep } from '../../lib/goals/planning/goalPlannerConfig'
+import { buildGoalPlan, classifyGoalTemplate, migrateGoalPlan } from '../../lib/goals/planning/goalTemplateEngine'
+import { saveGoalPlan } from '../../lib/goals/goalPlanStore'
 import { CatchMeLogo } from '../brand/CatchMeLogo'
 import { Button } from '../ui'
 

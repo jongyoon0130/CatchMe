@@ -35,9 +35,9 @@ import {
   loadProfileTombstones,
   removeProfileTombstone,
   saveProfileRecord,
-} from '../../src/lib/storage'
-import { deletionWins } from '../../src/lib/syncOrchestrator'
-import { isCloudTombstone } from '../../src/lib/cloudSync'
+} from '../../src/lib/storage/storage'
+import { deletionWins } from '../../src/lib/sync/syncOrchestrator'
+import { isCloudTombstone } from '../../src/lib/sync/cloudSync'
 
 function makeProfile(id: string, name = '지웅'): SelfProfile {
   return { ...emptyProfile(), id, name, completedAt: new Date().toISOString() }

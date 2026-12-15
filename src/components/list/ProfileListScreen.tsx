@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
-import { APP_NAME, APP_TAGLINE } from '../../lib/brand'
-import { formatListTime, type ProfileSummary } from '../../lib/storage'
+import { APP_NAME, APP_TAGLINE } from '../../lib/shared/brand'
+import { formatListTime, type ProfileSummary } from '../../lib/storage/storage'
 import { CatchMeLogo } from '../brand/CatchMeLogo'
 import { BrandMark } from '../brand/BrandMark'
 import { SettingsGearButton } from '../settings/SettingsGearButton'

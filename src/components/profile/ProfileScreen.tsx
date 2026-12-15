@@ -7,15 +7,15 @@ import {
   personaGaps,
   type PersonaFacetId,
   type PersonaFieldSpec,
-} from '../../lib/personaModel'
-import { loadProfileById, saveProfileRecord } from '../../lib/storage'
-import { getPrimaryProfileId } from '../../lib/primaryProfile'
-import { achievedPlans, activeGoalsLite, readGoalPlansLite, totalDoneCount } from '../../lib/goalPlanBridge'
+} from '../../lib/profile/personaModel'
+import { loadProfileById, saveProfileRecord } from '../../lib/storage/storage'
+import { getPrimaryProfileId } from '../../lib/profile/primaryProfile'
+import { achievedPlans, activeGoalsLite, readGoalPlansLite, totalDoneCount } from '../../lib/chat/goalPlanBridge'
 import { ProfileFutureVision } from './ProfileFutureVision'
 import { ProfileDetailSheet } from './ProfileDetailSheet'
 import { SettingsGearButton } from '../settings/SettingsGearButton'
 import { BrandMark } from '../brand/BrandMark'
-import { APP_NAME } from '../../lib/brand'
+import { APP_NAME } from '../../lib/shared/brand'
 
 interface Props {
   /** 프로필 채팅 열기 */

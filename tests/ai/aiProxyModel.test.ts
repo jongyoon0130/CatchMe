@@ -4,8 +4,8 @@
 //   - 채팅 모델이 어긋나면 → 프록시가 옛 모델을 계속 부른다
 //   - 이미지 모델이 빠지면 → 미래 사진이 400으로 막힌다 (실제로 겪었다)
 import { expect, test } from 'bun:test'
-import { DEFAULT_GEMINI_MODEL } from '../../src/lib/selfEngine'
-import { GEMINI_IMAGE_MODELS } from '../../src/lib/futureVisionEngine'
+import { DEFAULT_GEMINI_MODEL } from '../../src/lib/ai/selfEngine'
+import { GEMINI_IMAGE_MODELS } from '../../src/lib/profile/futureVisionEngine'
 
 const serverSource = await Bun.file('supabase/functions/gemini/index.ts').text()
 

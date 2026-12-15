@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { deleteAccountWithConfirm } from '../../lib/accountActions'
+import { deleteAccountWithConfirm } from '../../lib/auth/accountActions'
 import { useAuth } from '../../contexts/AuthContext'
 
 export function AccountSettingsSection() {

@@ -27,7 +27,7 @@ function seedSummaries(list: { id: string; name: string; updatedAt: number }[]) 
 
 async function load() {
   // localStorage를 심은 뒤에 불러와야 한다
-  return await import('../../src/lib/primaryProfile')
+  return await import('../../src/lib/profile/primaryProfile')
 }
 
 describe('getPrimaryProfileId', () => {

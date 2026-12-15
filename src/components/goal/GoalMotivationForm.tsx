@@ -3,7 +3,7 @@ import type { GoalMotivationAnswers, GoalPlan } from '../../types/goalPlan'
 import {
   GOAL_MOTIVATION_CATEGORY_LABELS,
   GOAL_MOTIVATION_QUESTIONS,
-} from '../../lib/goalMotivationConfig'
+} from '../../lib/goals/planning/goalMotivationConfig'
 import { GoalNav } from './GoalShell'
 
 function PromptText({ text }: { text: string }) {

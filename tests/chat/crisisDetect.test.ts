@@ -1,7 +1,7 @@
 // 위기 감지의 값은 "잡는 목록"이 아니라 **"안 잡는 목록"** 에 있다.
 // 관용어에 걸리면 뜬금없이 상담전화가 떠서, 정작 필요할 때의 안내까지 가볍게 읽힌다.
 import { describe, expect, test } from 'bun:test'
-import { CRISIS_REPLY, isCrisisMessage } from '../../src/lib/crisisDetect'
+import { CRISIS_REPLY, isCrisisMessage } from '../../src/lib/chat/crisisDetect'
 
 describe('잡아야 하는 말', () => {
   const 위기 = [

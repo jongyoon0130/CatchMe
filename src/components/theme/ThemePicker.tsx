@@ -5,7 +5,7 @@ import {
   loadThemeId,
   saveThemeId,
   type ThemeId,
-} from '../../lib/themes'
+} from '../../lib/shared/themes'
 
 interface Props {
   /** compact: 목록 화면 하단 · full: 설정 패널 */

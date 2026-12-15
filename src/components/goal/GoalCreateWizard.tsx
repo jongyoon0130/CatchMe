@@ -2,20 +2,20 @@ import { useMemo, useState, type ReactNode } from 'react'
 import type { SelfProfile } from '../../types/self'
 import type { GoalIntake, GoalMotivationAnswers, GoalPlan } from '../../types/goalPlan'
 import { emptyGoalIntake, GOAL_PLAN_TEMPLATE_VERSION } from '../../types/goalPlan'
-import { buildEmptyHierarchy } from '../../lib/goalHierarchyEngine'
-import { getHorizonMeta } from '../../lib/goalHorizon'
+import { buildEmptyHierarchy } from '../../lib/goals/goalHierarchyEngine'
+import { getHorizonMeta } from '../../lib/goals/planning/goalHorizon'
 import {
   creationModeToTemplate,
   GOAL_CREATION_MODES,
   type GoalCreationMode,
-} from '../../lib/goalCreationConfig'
+} from '../../lib/goals/planning/goalCreationConfig'
 import {
   GOAL_MOTIVATION_CATEGORY_LABELS,
   GOAL_MOTIVATION_QUESTIONS,
   type GoalMotivationQuestion,
-} from '../../lib/goalMotivationConfig'
-import { buildGoalPlan } from '../../lib/goalTemplateEngine'
-import { saveGoalPlan } from '../../lib/goalPlanStore'
+} from '../../lib/goals/planning/goalMotivationConfig'
+import { buildGoalPlan } from '../../lib/goals/planning/goalTemplateEngine'
+import { saveGoalPlan } from '../../lib/goals/goalPlanStore'
 import { GoalNav } from './GoalShell'
 import { renderGoalBranchIcon } from './GoalBranchIcons'
 import { GoalRoutineFrequencyPicker } from './GoalRoutineFrequencyPicker'

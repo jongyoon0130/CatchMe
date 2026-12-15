@@ -1,15 +1,15 @@
 import { useState, type ReactNode } from 'react'
 import type { SelfProfile } from '../../types/self'
 import { INSIGHT_LABELS } from '../../types/self'
-import { FUTURE_YEARS_AHEAD } from '../../lib/brand'
-import { SPEECH_TONE_OPTIONS } from '../../lib/onboardingConfig'
-import { buildProfileDashboard, type DashboardCard } from '../../lib/profileSummary'
+import { FUTURE_YEARS_AHEAD } from '../../lib/shared/brand'
+import { SPEECH_TONE_OPTIONS } from '../../lib/profile/onboardingConfig'
+import { buildProfileDashboard, type DashboardCard } from '../../lib/profile/profileSummary'
 import {
   applyPersonaAnswer,
   personaCompleteness,
   personaGaps,
   type PersonaFieldSpec,
-} from '../../lib/personaModel'
+} from '../../lib/profile/personaModel'
 import {
   removeSavedDilemma,
   removeSmallAction,
@@ -17,7 +17,7 @@ import {
   removeFutureSelfNote,
   removeInsight,
   clearInsights,
-} from '../../lib/growthStore'
+} from '../../lib/profile/growthStore'
 
 interface Props {
   profile: SelfProfile

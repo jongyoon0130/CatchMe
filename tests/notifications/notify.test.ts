@@ -9,7 +9,7 @@ import {
   sameApplicationServerKey,
   type NotifyEnv,
   type PushSubscribeResult,
-} from '../../src/lib/notify'
+} from '../../src/lib/notifications/notify'
 
 function env(over: Partial<NotifyEnv> = {}): NotifyEnv {
   return {

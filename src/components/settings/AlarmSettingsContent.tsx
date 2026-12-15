@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { bootstrapAlarmDelivery } from '../../lib/alarmBootstrap'
+import { bootstrapAlarmDelivery } from '../../lib/alarms/alarmBootstrap'
 import {
   loadAlarmSettingsSnapshot,
   type AlarmSettingItem,
   type AlarmSettingStatus,
   type AlarmSettingsSnapshot,
-} from '../../lib/alarmSettingsStatus'
+} from '../../lib/alarms/alarmSettingsStatus'
 import {
   ALARM_SETTINGS_CHANGE,
   loadAlarmSettings,
   saveAlarmSettings,
   type AlarmSettings,
-} from '../../lib/alarmStore'
-import { enableAlarmNotifications } from '../../lib/notify'
-import { autoSyncAlarmsToNative, isNativeAlarmAvailable, requestNativeNotificationPermission } from '../../lib/nativeAlarm'
-import { scheduleTaskReminderSync, syncTaskRemindersFromLocal } from '../../lib/taskReminderSync'
+} from '../../lib/alarms/alarmStore'
+import { enableAlarmNotifications } from '../../lib/notifications/notify'
+import { autoSyncAlarmsToNative, isNativeAlarmAvailable, requestNativeNotificationPermission } from '../../lib/alarms/nativeAlarm'
+import { scheduleTaskReminderSync, syncTaskRemindersFromLocal } from '../../lib/notifications/taskReminderSync'
 
 type FeatureToggleKey = 'taskRemindersEnabled' | 'lockScreenAlarmEnabled' | 'typeToDismissEnabled'
 

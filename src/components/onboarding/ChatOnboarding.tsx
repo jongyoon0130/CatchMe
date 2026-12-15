@@ -13,7 +13,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { AdviceTone, LifeDomain, SelfProfile } from '../../types/self'
 import { emptyProfile, LIFE_DOMAIN_LABELS, ADVICE_TONE_LABELS } from '../../types/self'
-import { collectStyleSamples, extractStyleRules } from '../../lib/selfEngine'
+import { collectStyleSamples, extractStyleRules } from '../../lib/ai/selfEngine'
 import {
   saveOnboardingProgress,
   loadOnboardingProgress,
@@ -21,11 +21,11 @@ import {
   ONBOARDING_PROGRESS_VERSION,
   loadModel,
   type OnboardingProgressHead,
-} from '../../lib/storage'
-import { resolveEffectiveApiKey } from '../../lib/geminiApiKey'
-import { generateFutureMemories } from '../../lib/futureMemory'
-import { APP_TAGLINE } from '../../lib/brand'
-import { splitBold } from '../../lib/chatDisplay'
+} from '../../lib/storage/storage'
+import { resolveEffectiveApiKey } from '../../lib/ai/geminiApiKey'
+import { generateFutureMemories } from '../../lib/ai/futureMemory'
+import { APP_TAGLINE } from '../../lib/shared/brand'
+import { splitBold } from '../../lib/chat/chatDisplay'
 import { CatchMeLogo } from '../brand/CatchMeLogo'
 import { Button } from '../ui'
 import {
@@ -38,7 +38,7 @@ import {
   type FutureField,
   type OnboardingStep,
   type ProfileField,
-} from '../../lib/onboardingConfig'
+} from '../../lib/profile/onboardingConfig'
 
 const ONBOARDING_VERSION = ONBOARDING_PROGRESS_VERSION
 

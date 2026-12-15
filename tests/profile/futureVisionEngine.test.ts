@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { buildFutureVisionPrompt, hasFutureVisionSource } from '../../src/lib/futureVisionEngine'
+import { buildFutureVisionPrompt, hasFutureVisionSource } from '../../src/lib/profile/futureVisionEngine'
 import { emptyFutureSelf, emptyProfile } from '../../src/types/self'
 
 describe('buildFutureVisionPrompt', () => {

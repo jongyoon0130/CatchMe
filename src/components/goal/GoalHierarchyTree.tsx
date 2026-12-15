@@ -7,7 +7,7 @@ import {
   monthIconFromKey,
   tierHeadline,
   weeksForMonth,
-} from '../../lib/goalHierarchyEngine'
+} from '../../lib/goals/goalHierarchyEngine'
 import {
   addDayItem,
   addMonthItem,
@@ -21,8 +21,8 @@ import {
   upsertDayItemLabel,
   upsertMonthItemLabel,
   upsertWeekItemLabel,
-} from '../../lib/goalHierarchyMutations'
-import { monthKey } from '../../lib/goalCalendar'
+} from '../../lib/goals/goalHierarchyMutations'
+import { monthKey } from '../../lib/goals/goalCalendar'
 import { EditableChecklist } from './GoalEditableChecklist'
 import { SecLabel } from './GoalShell'
 

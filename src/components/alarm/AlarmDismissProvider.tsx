@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import { App as CapApp } from '@capacitor/app'
 import { AlarmDismissOverlay } from './AlarmDismissOverlay'
-import { openAlarmDismissFromDeepLink } from '../../lib/alarmDeepLink'
-import { consumeNativePendingDismiss, refillNativeAlarmChain } from '../../lib/nativeAlarm'
+import { openAlarmDismissFromDeepLink } from '../../lib/alarms/alarmDeepLink'
+import { consumeNativePendingDismiss, refillNativeAlarmChain } from '../../lib/alarms/nativeAlarm'
 import {
   getRingingAlarm,
   loadPendingDismiss,
   startRingingAlarm,
   subscribeRingingAlarm,
-} from '../../lib/alarmRingingStore'
-import { startAlarmSoundLoop } from '../../lib/alarmSound'
+} from '../../lib/alarms/alarmRingingStore'
+import { startAlarmSoundLoop } from '../../lib/alarms/alarmSound'
 
 /** 네이티브 pending 을 놓치지 않기 위한 주기 확인 간격 */
 const PENDING_POLL_MS = 3_000

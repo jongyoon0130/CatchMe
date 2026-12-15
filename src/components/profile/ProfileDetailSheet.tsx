@@ -5,7 +5,7 @@ import {
   type ProfileDetailGroup,
   type ProfileDetailRow,
   type ProfileDetailSection,
-} from '../../lib/profileDetail'
+} from '../../lib/profile/profileDetail'
 
 interface Props {
   profile: SelfProfile

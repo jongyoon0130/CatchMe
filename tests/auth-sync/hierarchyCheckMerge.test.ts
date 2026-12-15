@@ -3,7 +3,7 @@
 // 조금 뒤 올린 번들이 더 최신이면 체크가 되돌아갔다. 일상 항목은 항목별 updatedAt으로
 // 보호됐지만 트리 항목은 plan.updatedAt에만 의존 → 이제 그 plan.updatedAt으로 판정한다.
 import { describe, expect, it } from 'bun:test'
-import { mergeGoalDataBundles, type GoalDataBundle } from '../../src/lib/goalDataSync'
+import { mergeGoalDataBundles, type GoalDataBundle } from '../../src/lib/sync/goalDataSync'
 import type { GoalPlan, PlanCheckItem } from '../../src/types/goalPlan'
 
 function planWithDayItems(updatedAt: string, items: PlanCheckItem[]): GoalPlan {

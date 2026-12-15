@@ -10,7 +10,7 @@ import {
   normalizeTypedInput,
   phraseFullyMatched,
   phraseMatchStates,
-} from '../../src/lib/alarmDismissMatch'
+} from '../../src/lib/alarms/dismiss/alarmDismissMatch'
 
 describe('alarmDismissMatch', () => {
   it('keeps longest valid prefix', () => {
