@@ -30,8 +30,8 @@ const VISIBLE_TICK_MS = 3_000
 const HIDDEN_TICK_MS = 10_000
 const EVENING_PREP_HOUR = 20
 
-let timer: ReturnType<typeof setInterval> | null = null
-let nextAlarmTimer: ReturnType<typeof setTimeout> | null = null
+let timer: number | null = null
+let nextAlarmTimer: number | null = null
 let ticking = false
 let preparingPhrases = false
 

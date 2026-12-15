@@ -1,7 +1,7 @@
 import { loadAlarmAlertMode, type AlarmAlertMode } from './alarmAlertMode'
 import { isNativeAlarmAvailable, pulseNativeAlarmHaptic } from './nativeAlarm/plugin'
 
-let loopTimer: ReturnType<typeof setInterval> | null = null
+let loopTimer: number | null = null
 
 /** 짧은 알람음 — 외부 mp3 없이 Web Audio로 만든다 (로컬 테스트용) */
 export function playAlarmSound(): void {
