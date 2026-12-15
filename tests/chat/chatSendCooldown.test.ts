@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { buildReplyPlan, planSend } from '../../src/lib/chatReplyPlan'
+import { buildReplyPlan, planSend } from '../../src/lib/chat/chatReplyPlan'
 import type { ChatMessage } from '../../src/types/self'
 
 const SEND = 8000

@@ -1,18 +1,18 @@
 import { expect, test, afterEach } from 'bun:test'
 import { IDBFactory } from 'fake-indexeddb'
-import { compatibleStorage } from '../../src/lib/deviceStorage'
-import { loadChatFromDb, saveChatToDb, deleteChatFromDb, clearAllChatsFromDb } from '../../src/lib/chatDb'
-import { loadAllDismissPhrases } from '../../src/lib/alarmDismissPhrase'
-import { loadAlarmSettings } from '../../src/lib/alarmStore'
-import { loadProfilePhotos } from '../../src/lib/profilePhotos'
+import { compatibleStorage } from '../../src/lib/storage/deviceStorage'
+import { loadChatFromDb, saveChatToDb, deleteChatFromDb, clearAllChatsFromDb } from '../../src/lib/storage/chatDb'
+import { loadAllDismissPhrases } from '../../src/lib/alarms/dismiss/alarmDismissPhrase'
+import { loadAlarmSettings } from '../../src/lib/alarms/alarmStore'
+import { loadProfilePhotos } from '../../src/lib/profile/profilePhotos'
 import {
   getLocalChatRevision, invalidateChatLoadCache, loadChatAsync, loadProfileSummaries,
   parseBackup, saveChatAsync,
-} from '../../src/lib/storage'
-import { readGoalPlanSnapshot } from '../../src/lib/goalPlanSnapshot'
-import { isNativeOAuthCallback, parseOAuthCallbackUrl } from '../../src/lib/oauthRedirect'
+} from '../../src/lib/storage/storage'
+import { readGoalPlanSnapshot } from '../../src/lib/goals/goalPlanSnapshot'
+import { isNativeOAuthCallback, parseOAuthCallbackUrl } from '../../src/lib/auth/oauthRedirect'
 import { goalRealtimeTable, tableNames } from '../../supabase/functions/_shared/tables'
-import { getLastAuthUserId, clearLocalAppData } from '../../src/lib/localAccountScope'
+import { getLastAuthUserId, clearLocalAppData } from '../../src/lib/auth/localAccountScope'
 
 function memoryStore() {
   const rows = new Map<string, string>()

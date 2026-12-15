@@ -31,10 +31,10 @@ const CORS = {
   'Access-Control-Max-Age': '86400',
 }
 
-/** 채팅·요약·계획 (src/lib/selfEngine.ts 의 DEFAULT_GEMINI_MODEL 과 같아야 한다) */
+/** 채팅·요약·계획 (src/lib/ai/selfEngine.ts 의 DEFAULT_GEMINI_MODEL 과 같아야 한다) */
 const TEXT_MODEL = 'gemini-3-flash-preview'
 
-/** 미래 사진 (src/lib/futureVisionEngine.ts 의 GEMINI_IMAGE_MODELS 와 같아야 한다) */
+/** 미래 사진 (src/lib/profile/futureVisionEngine.ts 의 GEMINI_IMAGE_MODELS 와 같아야 한다) */
 const IMAGE_MODELS = ['gemini-2.5-flash-image', 'gemini-3.1-flash-image']
 
 /**

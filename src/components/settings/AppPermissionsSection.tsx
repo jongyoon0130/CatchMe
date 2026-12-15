@@ -1,4 +1,4 @@
-import { isIosNative } from '../../lib/platform'
+import { isIosNative } from '../../lib/shared/platform'
 
 const PERMISSIONS = [
   {

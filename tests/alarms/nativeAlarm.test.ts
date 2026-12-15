@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { CatchMeAlarmWeb } from '../../src/lib/nativeAlarm/catchMeAlarmWeb'
+import { CatchMeAlarmWeb } from '../../src/lib/alarms/nativeAlarm/catchMeAlarmWeb'
 
 describe('CatchMeAlarmWeb mock', () => {
   it('syncAlarms stores count', async () => {

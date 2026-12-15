@@ -12,8 +12,8 @@ class MemoryStorage implements Storage {
 globalThis.localStorage = new MemoryStorage()
 
 import { emptyProfile } from '../../src/types/self'
-import { addCompletionReflection, addGoal, addPlanTask, completePlanTask, plannerOf, postponePlanTask } from '../../src/lib/plannerStore'
-import { parsePlanSuggestion } from '../../src/lib/planSuggestionEngine'
+import { addCompletionReflection, addGoal, addPlanTask, completePlanTask, plannerOf, postponePlanTask } from '../../src/lib/goals/plannerStore'
+import { parsePlanSuggestion } from '../../src/lib/goals/planning/planSuggestionEngine'
 
 beforeEach(() => localStorage.clear())
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { generateRawNonce, sha256Hex } from '../../src/lib/authNonce'
+import { generateRawNonce, sha256Hex } from '../../src/lib/auth/authNonce'
 
 describe('authNonce', () => {
   test('generateRawNonce returns requested length', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { parseAlarmTime24, toAlarmTime24 } from '../../src/lib/alarmTime'
+import { parseAlarmTime24, toAlarmTime24 } from '../../src/lib/alarms/alarmTime'
 
 describe('alarmTime', () => {
   it('parseAlarmTime24 keeps exact minutes', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { emptyProfile } from '../../src/types/self'
-import { buildProfileDetailSections } from '../../src/lib/profileDetail'
+import { buildProfileDetailSections } from '../../src/lib/profile/profileDetail'
 
 describe('buildProfileDetailSections', () => {
   it('지금·미래 답변을 섹션으로 나눈다', () => {

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'bun:test'
-import { aggregateForDate } from '../../src/lib/goalHierarchyEngine'
+import { aggregateForDate } from '../../src/lib/goals/goalHierarchyEngine'
 import {
   repairDuplicateHierarchyItemIds,
   removeAggregatedItem,
   toggleAggregatedItem,
-} from '../../src/lib/goalHierarchyMutations'
+} from '../../src/lib/goals/goalHierarchyMutations'
 
 const DATE = new Date('2026-07-16T12:00:00')
 

@@ -5,7 +5,7 @@ import {
   formatChatTime,
   meBubbleRadius,
   themBubbleRadius,
-} from '../../lib/chatDisplay'
+} from '../../lib/chat/chatDisplay'
 
 const LONG_PRESS_MS = 550
 const DRAG_CANCEL_PX = 10

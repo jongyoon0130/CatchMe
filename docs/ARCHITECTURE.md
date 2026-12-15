@@ -12,7 +12,7 @@
 
 - 사람의 의지는 날마다 흔들린다 → **이미 그 길을 지나온 5년 뒤의 나**가 북돋아준다
 - 예언·점쟁이가 아니라, "그때는 나도 그랬는데, 지나와 보니 —" 톤의 **경험자**
-- 프로필(채팅방)은 **한 개만 새로 만들 수 있다** ([`primaryProfile.ts`](../src/lib/primaryProfile.ts)의 `canCreateProfile`). 자료구조는 여러 개를 담지만 정책상 하나로 묶었다
+- 프로필(채팅방)은 **한 개만 새로 만들 수 있다** ([`primaryProfile.ts`](../src/lib/profile/primaryProfile.ts)의 `canCreateProfile`). 자료구조는 여러 개를 담지만 정책상 하나로 묶었다
 - **기본 AI 경로**에서는 로그인한 사용자를 대신해 서버가 모델을 호출한다 (§6-4)
 - Apple / Google 로그인 시 **클라우드 동기화**, 로그인 없이도 로컬 전용으로 동작
 - 알람은 iOS 26 **AlarmKit**을 쓰는 자체 제작 네이티브 플러그인으로 동작 (§12)
@@ -57,7 +57,7 @@ flowchart TD
     H --> P[프로필 탭]
 ```
 
-[App.tsx](../src/App.tsx)가 로그인과 탭 상태를 연결한다. 채팅에서 계획표로 보내는 경로는 [chatToPlan.ts](../src/lib/chatToPlan.ts), 진행 상황을 AI 대화에서 읽는 경로는 [goalPlanBridge.ts](../src/lib/goalPlanBridge.ts)에 있다.
+[App.tsx](../src/App.tsx)가 로그인과 탭 상태를 연결한다. 채팅에서 계획표로 보내는 경로는 [chatToPlan.ts](../src/lib/chat/chatToPlan.ts), 진행 상황을 AI 대화에서 읽는 경로는 [goalPlanBridge.ts](../src/lib/chat/goalPlanBridge.ts)에 있다.
 
 **중요한 UX 결정**
 
@@ -69,13 +69,13 @@ flowchart TD
 
 ## 4. 온보딩 — 핵심 15문항 + 심화 24문항 (2단 구조)
 
-질문 흐름은 [src/lib/onboardingConfig.ts](../src/lib/onboardingConfig.ts)의 `ONBOARDING_STEPS`로 정의되고, UI는 [ChatOnboarding.tsx](../src/components/onboarding/ChatOnboarding.tsx)가 그린다.
+질문 흐름은 [src/lib/profile/onboardingConfig.ts](../src/lib/profile/onboardingConfig.ts)의 `ONBOARDING_STEPS`로 정의되고, UI는 [ChatOnboarding.tsx](../src/components/onboarding/ChatOnboarding.tsx)가 그린다.
 
 **핵심 코스 (15단계):** 이름 → 나이 → 역할·상황 → 하루하루 → 신경 쓰이는 영역(칩) → **말투 학습 샘플** → 대화 톤 → (미래 전환) → 정체성 한 문장 → 잘 풀렸으면 하는 영역 → **평범한 하루(생생함)** → **미래의 나 말투 샘플** → 편지(adviceLine) → 이번 주 작은 행동 → **분기: "지금 미래의 나 만나기" vs "더 깊게 만들기"**
 
 **심화 코스 (24단계):** 절대 못 놓는 것 → "잘 산다"의 정의 → 가치관 딜레마 → 힘들었던 순간 → 두려움 → 진짜 원하는 것 → 1년 뒤 성장상 → **도달 경로(throughline)** → 직업/루틴/돈/관계/건강/사는 곳 → 성취 → 넘어선 어려움 → 배운 것 → 피하고 싶은 미래 → 될 뻔했던 길 → 별거 아니었던 걱정 → 변한 성격 → 자아 연속성 → 자주 물을 주제
 
-핵심 코스는 [personaModel.ts](../src/lib/personaModel.ts)의 **core 티어**(없으면 페르소나가 남처럼 말하는 필드)를 채우는 최소 질문이다. 건너뛴 질문은 프로필의 **페르소나 채우기**(충실도 % + 추천 질문)에서 언제든 이어서 채울 수 있고, 답변은 말투 학습에도 반영된다.
+핵심 코스는 [personaModel.ts](../src/lib/profile/personaModel.ts)의 **core 티어**(없으면 페르소나가 남처럼 말하는 필드)를 채우는 최소 질문이다. 건너뛴 질문은 프로필의 **페르소나 채우기**(충실도 % + 추천 질문)에서 언제든 이어서 채울 수 있고, 답변은 말투 학습에도 반영된다.
 
 설계 원리: 미래를 **한 줄 목표**가 아니라 **하루의 장면과 도달 서사**로 쓰게 하면 페르소나가 살아난다. 질문을 바꾸려면 `ONBOARDING_STEPS` 배열만 수정하면 된다.
 
@@ -104,7 +104,7 @@ SelfProfile ─── 프로필(채팅방) 하나의 전체 데이터
 
 ## 6. AI — "미래의 나"는 어떻게 만들어지는가
 
-핵심 파일: [src/lib/selfEngine.ts](../src/lib/selfEngine.ts)
+핵심 파일: [src/lib/ai/selfEngine.ts](../src/lib/ai/selfEngine.ts)
 
 ### 6-1. 한 턴의 처리 흐름
 
@@ -154,8 +154,8 @@ sequenceDiagram
 
 | 층 | 하는 일 |
 | --- | --- |
-| [`geminiApiKey.ts`](../src/lib/geminiApiKey.ts) `resolveEffectiveApiKey()` | **키를 읽는 유일한 지점.** 채팅·온보딩·플래너·미래사진·알람이 모두 여기를 거치므로 조달 방식을 바꿀 때 이 함수만 고치면 된다 |
-| [`aiProxy.ts`](../src/lib/aiProxy.ts) | 키 자리에 `AI_PROXY_KEY` 표식을 돌려주고, **실제로 URL을 만드는 두 곳**에서만 걸러 프록시로 보낸다 |
+| [`geminiApiKey.ts`](../src/lib/ai/geminiApiKey.ts) `resolveEffectiveApiKey()` | **키를 읽는 유일한 지점.** 채팅·온보딩·플래너·미래사진·알람이 모두 여기를 거치므로 조달 방식을 바꿀 때 이 함수만 고치면 된다 |
+| [`aiProxy.ts`](../src/lib/ai/aiProxy.ts) | 키 자리에 `AI_PROXY_KEY` 표식을 돌려주고, **실제로 URL을 만드는 두 곳**에서만 걸러 프록시로 보낸다 |
 | Edge Function `gemini` | Supabase JWT 검증 → **모델 허용 목록** 검사 → 사용자별 **일일 쿼터**(글 200회 / 이미지 1회) → 서버가 보관한 키로 구글 호출 |
 
 개인 키는 **개발자 모드**(설정 제목 7회 연속 탭)에서만 넣을 수 있고, 넣으면 프록시보다
@@ -175,16 +175,16 @@ sequenceDiagram
 | 프로필 본문 | localStorage | `catchme-profile-{id}` |
 | **삭제 기록 (tombstone)** | localStorage | `catchme-profile-tombstones` (180일 후 자동 정리) |
 | Gemini 모델 선택 | localStorage + 클라우드 | `catchme-gemini-model` |
-| Gemini API 키 | **기기 안에만** (localStorage `catchme-gemini-key`) | 개발자 모드에서 넣은 개인 키 전용. 예전에는 [`settingsSync.ts`](../src/lib/settingsSync.ts)가 클라우드로 평문 동기화했으나 **제거했다** — 일반 사용자는 키를 쓰지 않고 서버 프록시로 동작한다 (§6-4) |
+| Gemini API 키 | **기기 안에만** (localStorage `catchme-gemini-key`) | 개발자 모드에서 넣은 개인 키 전용. 예전에는 [`settingsSync.ts`](../src/lib/sync/settingsSync.ts)가 클라우드로 평문 동기화했으나 **제거했다** — 일반 사용자는 키를 쓰지 않고 서버 프록시로 동작한다 (§6-4) |
 | 채팅 전체 기록 | IndexedDB `catchme` | store `chat`, key = `profileId` |
 | 온보딩 중간 진행 | localStorage | `catchme-onboarding-v6` |
 | 클라우드 (로그인 시) | Supabase | `futureme_profiles`, `futureme_chats`, `futureme_settings` (RLS로 본인만 접근) |
 
-### 동기화 규칙 ([src/lib/syncOrchestrator.ts](../src/lib/syncOrchestrator.ts))
+### 동기화 규칙 ([src/lib/sync/syncOrchestrator.ts](../src/lib/sync/syncOrchestrator.ts))
 
 1. 로그인하면 로컬 vs 클라우드를 비교: 한쪽만 있으면 그쪽을 복사, 둘 다 있으면 **updated_at이 최신인 쪽이 승리** (프로필 단위)
 2. **삭제는 tombstone으로 전파**: 프로필을 지우면 클라우드 행을 없애는 대신 `{ __deleted: true, deletedAt }` 표식으로 바꾼다. 병합 때 "삭제 시각 vs 수정 시각, 늦은 쪽이 이긴다"(`deletionWins`) — 삭제 후 다른 기기에서 대화를 이어갔다면 부활, 아니면 모든 기기에서 삭제 유지
-3. 클라우드 저장이 실패하면 화면 상단에 **"클라우드 저장 실패" 배너**가 뜨고, 다음 저장·동기화 때 자동 재시도된다 ([src/lib/syncStatus.ts](../src/lib/syncStatus.ts))
+3. 클라우드 저장이 실패하면 화면 상단에 **"클라우드 저장 실패" 배너**가 뜨고, 다음 저장·동기화 때 자동 재시도된다 ([src/lib/sync/syncStatus.ts](../src/lib/sync/syncStatus.ts))
 
 주의: 채팅은 프로필 단위로 통째로 비교되므로, 두 기기에서 **동시에** 같은 프로필과 대화하면 늦게 저장한 쪽만 남는다. (메시지 단위 병합은 미구현 — §11)
 
@@ -210,7 +210,7 @@ sequenceDiagram
 ## 9. 주요 파일 지도
 
 - [화면에서 구현과 테스트까지](../src/README.md)에서 수정할 화면을 찾는다.
-- [기능별 로직](../src/lib/README.md)에서 데이터 처리, 저장, 인증 함수의 위치를 확인한다.
+- [기능별 로직](../src/lib/)에서 데이터 처리, 저장, 인증 함수의 위치를 확인한다.
 - [서버와 데이터](../supabase/README.md)에서 앱과 연결된 서버 함수 및 테이블을 확인한다.
 - [테스트 실행](../tests/README.md)과 [빌드·출시 도구](../scripts/README.md)에서 명령별 실행 범위를 확인한다.
 

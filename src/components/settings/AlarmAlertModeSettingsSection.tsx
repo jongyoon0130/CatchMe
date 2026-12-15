@@ -5,8 +5,8 @@ import {
   saveAlarmAlertMode,
   ALARM_ALERT_MODE_CHANGE,
   type AlarmAlertMode,
-} from '../../lib/alarmAlertMode'
-import { autoSyncAlarmsToNative } from '../../lib/nativeAlarm'
+} from '../../lib/alarms/alarmAlertMode'
+import { autoSyncAlarmsToNative } from '../../lib/alarms/nativeAlarm'
 
 export function AlarmAlertModeSettingsSection({ onChanged }: { onChanged?: () => void }) {
   const [mode, setMode] = useState<AlarmAlertMode>(() => loadAlarmAlertMode())

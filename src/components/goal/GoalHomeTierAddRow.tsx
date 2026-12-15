@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { GoalPlan } from '../../types/goalPlan'
-import type { DateSlots } from '../../lib/goalHierarchyEngine'
-import { horizonShowsMonth, horizonShowsWeek } from '../../lib/goalHierarchyEngine'
-import { insertTierGoalAtDate } from '../../lib/goalHierarchyMutations'
+import type { DateSlots } from '../../lib/goals/goalHierarchyEngine'
+import { horizonShowsMonth, horizonShowsWeek } from '../../lib/goals/goalHierarchyEngine'
+import { insertTierGoalAtDate } from '../../lib/goals/goalHierarchyMutations'
 import {
   MISC_PLAN_ID,
   MISC_PLAN_TITLE,
   addMiscTodo,
   type MiscTodoItem,
-} from '../../lib/goalMiscTodos'
+} from '../../lib/goals/goalMiscTodos'
 import {
   EVERYDAY,
   WEEKDAYS_ONLY,
@@ -16,7 +16,7 @@ import {
   addRoutine,
   materializeRoutines,
   type MiscRoutine,
-} from '../../lib/goalRoutines'
+} from '../../lib/goals/goalRoutines'
 
 interface Props {
   tier: 'daily' | 'weekly' | 'monthly'

@@ -1,4 +1,4 @@
-import { syncSession } from '../lib/deviceStorage'
+import { syncSession } from '../lib/storage/deviceStorage'
 import {
   createContext,
   useCallback,
@@ -9,14 +9,14 @@ import {
   type ReactNode,
 } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
-import { isAppleSignInCancelled, signInWithApple as performAppleSignIn } from '../lib/appleAuth'
-import { attachNativeOAuthListener, isNativeApp, signInWithOAuthNative } from '../lib/nativeOAuth'
-import { getOAuthRedirectUrl } from '../lib/oauthRedirect'
-import { isSupabaseConfigured, supabase } from '../lib/supabase'
-import { setActiveSyncUser } from '../lib/cloudSync'
-import { syncOnLogin, uploadLocalWithConfirm, type SyncResult } from '../lib/syncOrchestrator'
-import { pullRemoteGoalDataOnce } from '../lib/goalDataSync'
-import { startGoalDataRealtime, stopGoalDataRealtime } from '../lib/goalDataRealtime'
+import { isAppleSignInCancelled, signInWithApple as performAppleSignIn } from '../lib/auth/appleAuth'
+import { attachNativeOAuthListener, isNativeApp, signInWithOAuthNative } from '../lib/auth/nativeOAuth'
+import { getOAuthRedirectUrl } from '../lib/auth/oauthRedirect'
+import { isSupabaseConfigured, supabase } from '../lib/shared/supabase'
+import { setActiveSyncUser } from '../lib/sync/cloudSync'
+import { syncOnLogin, uploadLocalWithConfirm, type SyncResult } from '../lib/sync/syncOrchestrator'
+import { pullRemoteGoalDataOnce } from '../lib/sync/goalDataSync'
+import { startGoalDataRealtime, stopGoalDataRealtime } from '../lib/sync/goalDataRealtime'
 
 type AuthContextValue = {
   configured: boolean
@@ -96,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setActiveSyncUser(data.session.user.id)
         startGoalDataRealtime(data.session.user.id) // 다른 기기 변경을 실시간으로 받는다
         void runSync(data.session.user.id)
-        void import('../lib/alarmBootstrap').then(({ bootstrapAlarmDelivery }) =>
+        void import('../lib/alarms/alarmBootstrap').then(({ bootstrapAlarmDelivery }) =>
           bootstrapAlarmDelivery({ askPermission: false }),
         )
       }
@@ -110,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setActiveSyncUser(nextSession.user.id)
         startGoalDataRealtime(nextSession.user.id)
         await runSync(nextSession.user.id, { force: true })
-        void import('../lib/alarmBootstrap').then(({ bootstrapAlarmDelivery }) =>
+        void import('../lib/alarms/alarmBootstrap').then(({ bootstrapAlarmDelivery }) =>
           bootstrapAlarmDelivery({ askPermission: false }),
         )
       } else if (!nextSession) {

@@ -1,5 +1,5 @@
-import type { GoalCreationMode } from '../../lib/goalCreationConfig'
-import { ROUTINE_SESSION_LABELS, ROUTINE_WEEKLY_QUICK } from '../../lib/goalCreationConfig'
+import type { GoalCreationMode } from '../../lib/goals/planning/goalCreationConfig'
+import { ROUTINE_SESSION_LABELS, ROUTINE_WEEKLY_QUICK } from '../../lib/goals/planning/goalCreationConfig'
 
 interface Props {
   cadence: 'daily' | 'weekly'

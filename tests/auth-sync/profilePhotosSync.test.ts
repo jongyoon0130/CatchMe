@@ -1,10 +1,10 @@
 import { describe, expect, test, beforeEach } from 'bun:test'
-import { mergeProfilePhotos } from '../../src/lib/profilePhotosSync'
+import { mergeProfilePhotos } from '../../src/lib/sync/profilePhotosSync'
 import {
   loadProfilePhotos,
   saveProfilePhotosLocal,
   type ProfilePhotos,
-} from '../../src/lib/profilePhotos'
+} from '../../src/lib/profile/profilePhotos'
 
 const PROFILE_A = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
 const PROFILE_B = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'

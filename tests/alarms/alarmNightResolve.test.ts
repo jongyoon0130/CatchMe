@@ -19,8 +19,8 @@ class MemoryStorage implements Storage {
 }
 globalThis.localStorage = new MemoryStorage()
 
-import type { AlarmDismissContext } from '../../src/lib/alarmDismissContext'
-import { buildFallbackDismissPhrase } from '../../src/lib/alarmDismissPhraseEngine'
+import type { AlarmDismissContext } from '../../src/lib/alarms/dismiss/alarmDismissContext'
+import { buildFallbackDismissPhrase } from '../../src/lib/alarms/dismiss/alarmDismissPhraseEngine'
 
 function ctx(over: Partial<AlarmDismissContext> = {}): AlarmDismissContext {
   return {

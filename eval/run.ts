@@ -12,7 +12,7 @@
 
 // 타입만 정적 import — 런타임엔 지워지므로 아래 shim보다 먼저 와도 안전하다
 import type { ChatCase } from './chatCases'
-import type { ApiDialogueMessage } from '../src/lib/selfEngine'
+import type { ApiDialogueMessage } from '../src/lib/ai/selfEngine'
 
 class MemStorage implements Storage {
   private m = new Map<string, string>()
@@ -35,7 +35,7 @@ globalThis.window ??= {
 
 const { ALL_CASES, CHECKS } = await import('./chatCases')
 const { GOLD_ANSWERS } = await import('./goldAnswers')
-const { fetchAIResponse, DEFAULT_GEMINI_MODEL } = await import('../src/lib/selfEngine')
+const { fetchAIResponse, DEFAULT_GEMINI_MODEL } = await import('../src/lib/ai/selfEngine')
 const { seedGoalData, makeProfile } = await import('./fixture')
 
 async function runCase(c: ChatCase, apiKey: string, model: string): Promise<string> {

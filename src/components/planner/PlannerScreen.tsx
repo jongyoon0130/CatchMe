@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import type { Goal, GoalHorizon, LifeDomain, PlanTask, SelfProfile, TaskPriority } from '../../types/self'
 import { LIFE_DOMAIN_LABELS } from '../../types/self'
-import { resolveEffectiveApiKey } from '../../lib/geminiApiKey'
-import { loadModel } from '../../lib/storage'
+import { resolveEffectiveApiKey } from '../../lib/ai/geminiApiKey'
+import { loadModel } from '../../lib/storage/storage'
 import {
   addCompletionReflection,
   addGoal,
@@ -19,8 +19,8 @@ import {
   reopenPlanTask,
   tasksForDate,
   weekDates,
-} from '../../lib/plannerStore'
-import { buildFallbackPlanSuggestion, DOMAIN_LABELS, suggestPlanWithGemini, type PlanSuggestion } from '../../lib/planSuggestionEngine'
+} from '../../lib/goals/plannerStore'
+import { buildFallbackPlanSuggestion, DOMAIN_LABELS, suggestPlanWithGemini, type PlanSuggestion } from '../../lib/goals/planning/planSuggestionEngine'
 import { Button } from '../ui'
 
 type Tab = 'today' | 'week' | 'goals' | 'journey'

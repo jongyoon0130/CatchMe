@@ -6,7 +6,7 @@
 // 화면이 거짓말을 하지 않는다 — 예전에 React의 세션 상태를 보다가
 // "채팅은 되는데 설정에는 안 된다고 뜨는" 일이 있었다.
 import { useEffect, useState } from 'react'
-import { canUseAi } from '../../lib/geminiApiKey'
+import { canUseAi } from '../../lib/ai/geminiApiKey'
 import { useAuth } from '../../contexts/AuthContext'
 
 export function AiStatusRow() {

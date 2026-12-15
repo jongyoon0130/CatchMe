@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AlarmTimePicker } from './AlarmTimePicker'
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock'
-import { DOW_LABELS, type UserAlarm } from '../../lib/userAlarms'
+import { DOW_LABELS, type UserAlarm } from '../../lib/alarms/userAlarms'
 
 interface Props {
   alarm: UserAlarm | null

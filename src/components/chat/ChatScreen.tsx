@@ -4,13 +4,13 @@ import { INSIGHT_LABELS } from '../../types/self'
 import { Button } from '../ui'
 import { ProfileSheet } from '../profile/ProfileSheet'
 import { ChatMessageList } from './ChatMessageList'
-import { splitMessageParagraphs, stripApiTurnTimestampFromContent } from '../../lib/chatDisplay'
+import { splitMessageParagraphs, stripApiTurnTimestampFromContent } from '../../lib/chat/chatDisplay'
 import {
   buildReplyPlan,
   insertReplyAfterUser,
   planSend,
   type SendPlan,
-} from '../../lib/chatReplyPlan'
+} from '../../lib/chat/chatReplyPlan'
 import {
   fetchAIResponse,
   detectRegister,
@@ -27,8 +27,8 @@ import {
   GeminiApiError,
   resetProfilePromptBulk,
   shouldUseLitePrompt,
-} from '../../lib/selfEngine'
-import type { ApiCheckResult } from '../../lib/selfEngine'
+} from '../../lib/ai/selfEngine'
+import type { ApiCheckResult } from '../../lib/ai/selfEngine'
 import {
   loadChatAsync,
   saveChat,
@@ -40,19 +40,19 @@ import {
   parseBackup,
   applyBackup,
   resolveCachedApiStatus,
-} from '../../lib/storage'
-import { generateFutureMemories, findDeniedMemory } from '../../lib/futureMemory'
-import { CRISIS_REPLY, isCrisisMessage } from '../../lib/crisisDetect'
+} from '../../lib/storage/storage'
+import { generateFutureMemories, findDeniedMemory } from '../../lib/ai/futureMemory'
+import { CRISIS_REPLY, isCrisisMessage } from '../../lib/chat/crisisDetect'
 import {
   isDeveloperMode,
   registerDeveloperModeUnlockTap,
   resolveEffectiveApiKey,
-} from '../../lib/geminiApiKey'
+} from '../../lib/ai/geminiApiKey'
 import { ChatApiSettingsSection } from '../settings/ChatApiSettingsSection'
-import { addMiscTodo, loadMiscTodos } from '../../lib/goalMiscTodos'
-import { getGoalAppOwnerId } from '../../lib/goalAppOwner'
-import { GOAL_DATA_SYNC_EVENT } from '../../lib/goalDataSync'
-import { dateKeyOf, shiftDateKey, todoDraftFromMessage, type PendingTodo } from '../../lib/chatToPlan'
+import { addMiscTodo, loadMiscTodos } from '../../lib/goals/goalMiscTodos'
+import { getGoalAppOwnerId } from '../../lib/goals/goalAppOwner'
+import { GOAL_DATA_SYNC_EVENT } from '../../lib/sync/goalDataSync'
+import { dateKeyOf, shiftDateKey, todoDraftFromMessage, type PendingTodo } from '../../lib/chat/chatToPlan'
 
 function readInitialApiStatus(): 'idle' | ApiCheckResult {
   const key = resolveEffectiveApiKey()
@@ -378,7 +378,7 @@ export function ChatScreen({ profileId, profile, onBack, onProfileDeleted, onPro
 
     // 미래의 나가 방금 꺼낸 기억을 user가 아니라고 하면 그 줄을 버린다.
     // 알림은 띄우지 않는다 — "기억을 삭제했습니다"가 뜨면 몰입이 깨진다.
-    // 다시 안 꺼내는 게 유일한 표시다. (판별 기준은 lib/futureMemory.ts)
+    // 다시 안 꺼내는 게 유일한 표시다. (판별 기준은 lib/ai/futureMemory.ts)
     const memories = selfRef.current.future.memories ?? []
     const denied = findDeniedMemory(memories, text, lastSelfReply)
     const future =

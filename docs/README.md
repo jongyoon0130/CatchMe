@@ -7,7 +7,7 @@
 | 궁금한 점 | 먼저 읽을 문서 | 더 살펴볼 곳 |
 | --- | --- | --- |
 | 사용자가 대화한 뒤 무엇을 하게 되나요? | [제품 원칙](PRODUCT_PRINCIPLES.md) | [좋은 답변의 예시](chat-cases.md) |
-| 화면과 데이터는 어떻게 연결되나요? | [기능별 소스와 테스트](../src/README.md) | [상세 설계](ARCHITECTURE.md) · [기능별 로직](../src/lib/README.md) |
+| 화면과 데이터는 어떻게 연결되나요? | [기능별 소스와 테스트](../src/README.md) | [상세 설계](ARCHITECTURE.md) · [기능별 로직](../src/lib/) |
 | 앱을 내려받고 처음 수정하려면? | [협업 가이드](CONTRIBUTING.md) | [테스트 명령](../tests/README.md) |
 | iPhone에서 실행하거나 기존 앱을 업데이트하려면? | [iOS 빌드와 호환 조건](CATCHME.md) | [AlarmKit 설정](setup/IOS_NATIVE_ALARM.md) |
 | 로그인이나 AI 대화를 연결하려면? | [Supabase 설정](SUPABASE_SETUP.md) | [Apple 로그인](setup/APPLE_SIGN_IN.md) · [서버 코드](../supabase/README.md) |

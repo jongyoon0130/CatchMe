@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import type { GoalPlan } from '../../types/goalPlan'
-import { parseIso } from '../../lib/goalCalendar'
-import { getHorizonMeta } from '../../lib/goalHorizon'
-import { rebuildPlanSchedule, resolveHorizon } from '../../lib/goalHierarchyEngine'
+import { parseIso } from '../../lib/goals/goalCalendar'
+import { getHorizonMeta } from '../../lib/goals/planning/goalHorizon'
+import { rebuildPlanSchedule, resolveHorizon } from '../../lib/goals/goalHierarchyEngine'
 import { GoalNav } from './GoalShell'
 
 interface Props {

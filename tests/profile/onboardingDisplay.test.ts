@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
-import { splitBold } from '../../src/lib/chatDisplay'
-import { CORE_STEP_COUNT, ONBOARDING_PAGES, ONBOARDING_STEPS, onboardingProgress } from '../../src/lib/onboardingConfig'
+import { splitBold } from '../../src/lib/chat/chatDisplay'
+import { CORE_STEP_COUNT, ONBOARDING_PAGES, ONBOARDING_STEPS, onboardingProgress } from '../../src/lib/profile/onboardingConfig'
 
 describe('splitBold', () => {
   it('홀수 조각이 굵게 그릴 부분', () => {

@@ -5,7 +5,7 @@ import {
   enforceReplyLimits,
   isActionNudgeSentence,
   pickReplyStance,
-} from '../../src/lib/selfEngine'
+} from '../../src/lib/ai/selfEngine'
 
 describe('analyzeMessage — action need', () => {
   it('일반 고민/하소연에는 action을 넣지 않는다', () => {

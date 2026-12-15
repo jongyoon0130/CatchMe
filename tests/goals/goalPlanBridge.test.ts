@@ -21,7 +21,7 @@ import {
   auditReplyAgainstKnownFacts,
   readGoalPlansLite,
   todayMiscProgress,
-} from '../../src/lib/goalPlanBridge'
+} from '../../src/lib/chat/goalPlanBridge'
 
 const NOW = new Date('2026-07-16T09:00:00')
 

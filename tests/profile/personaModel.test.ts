@@ -7,7 +7,7 @@ import {
   personaCompleteness,
   personaGaps,
   renderFutureSelfBlock,
-} from '../../src/lib/personaModel'
+} from '../../src/lib/profile/personaModel'
 
 function richProfile(): SelfProfile {
   const p = emptyProfile()

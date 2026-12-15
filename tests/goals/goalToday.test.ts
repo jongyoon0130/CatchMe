@@ -1,6 +1,6 @@
 // '오늘' 판정 테스트 — 저장된 isToday 박제 버그의 재발 방지
 import { describe, expect, it } from 'bun:test'
-import { isDayToday } from '../../src/lib/goalHierarchyEngine'
+import { isDayToday } from '../../src/lib/goals/goalHierarchyEngine'
 
 describe('isDayToday — 실시간 오늘 판정', () => {
   const friday = new Date('2026-07-17T09:00:00') // 금요일

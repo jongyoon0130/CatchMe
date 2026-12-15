@@ -1,0 +1,2461 @@
+import type {
+  SelfProfile,
+  StyleSample,
+  StyleRules,
+  Register,
+  BigFive,
+  Insight,
+  InsightKind,
+  AdviceTone,
+} from '../../types/self'
+import { ADVICE_TONE_LABELS, BIG_FIVE_ITEMS, INSIGHT_LABELS, LIFE_DOMAIN_LABELS } from '../../types/self'
+import { AI_PROXY_KEY, fetchGeminiViaProxy } from './aiProxy'
+
+/**
+ * 힘들 때 원하는 말은 사람마다 다르다 — 그래서 온보딩에서 **직접 고르게** 해뒀다
+ * (ChatOnboarding 'advice' 단계). 고른 값(future.adviceTone)이 지금까지 저장만 되고
+ * 프롬프트에 안 실려서, '따끔'을 고른 사람이나 '위로'를 고른 사람이나 답이 같았다.
+ * docs/chat-cases.md D — 여기서 고정 답을 정하지 않고 이 값이 색을 정하게 한다.
+ */
+const ADVICE_TONE_GUIDE: Record<AdviceTone, string> = {
+  comfort: '받아주고 멈춰주기. "오늘은 여기까지만 하자" 쪽. 과제·다그침 금지',
+  tough: '무르게 넘어가주지 않기. 판단 없는 사실 한 줄까지는 괜찮다 (훈계·심문은 여전히 금지)',
+  cheer: '같이 힘내기. 지금까지 해온 걸 알아봐주고 편들어주기',
+  real: '담백한 현실. 미화하지 말고, 지나간다는 것까지만',
+}
+import { VOICE_EXAMPLES } from './voiceExamples'
+import { formatApiTurnTimestamp, nowContextKo } from '../chat/chatDisplay'
+import { FUTURE_YEARS_AHEAD } from '../shared/brand'
+import { renderFutureSelfBlock, personaGaps } from '../profile/personaModel'
+import { auditReplyAgainstKnownFacts, collectKnownFactCorpus, describeKnownFactsBlock, stripInventedTimes } from '../chat/goalPlanBridge'
+
+// ---------------------------------------------------------------------------
+// L1: Big Five 점수 계산
+// ---------------------------------------------------------------------------
+export function scoreBigFive(answers: Record<string, number>): BigFive {
+  const acc: Record<keyof BigFive, number[]> = {
+    openness: [],
+    conscientiousness: [],
+    extraversion: [],
+    agreeableness: [],
+    neuroticism: [],
+  }
+  for (const item of BIG_FIVE_ITEMS) {
+    const raw = answers[item.id] ?? 4
+    const val = item.reverse ? 8 - raw : raw
+    acc[item.dim].push(val)
+  }
+  const avg = (arr: number[]) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 4)
+  return {
+    openness: avg(acc.openness),
+    conscientiousness: avg(acc.conscientiousness),
+    extraversion: avg(acc.extraversion),
+    agreeableness: avg(acc.agreeableness),
+    neuroticism: avg(acc.neuroticism),
+  }
+}
+
+function level(score: number): '높음' | '중간' | '낮음' {
+  if (score >= 5) return '높음'
+  if (score <= 3) return '낮음'
+  return '중간'
+}
+
+// 온보딩 정보 → AI가 더 잘 이해하는 서술 (강제 규칙·트리거 없음, 맥락 판단은 AI에게)
+function describePersonUnderstanding(p: SelfProfile): string {
+  const b = p.bigFive
+  const lines: string[] = []
+
+  const trait = (score: number, high: string, low: string) => {
+    const lv = level(score)
+    if (lv === '높음') lines.push(high)
+    else if (lv === '낮음') lines.push(low)
+  }
+
+  trait(
+    b.openness,
+    '새로운 시도나 낯선 아이디어에 열려 있는 편. 익숙한 답만 반복하기보다 다른 가능성도 자연스럽게 열어둘 수 있음.',
+    '검증된 방식이 더 편한 편. 현실적·구체적인 얘기가 잘 맞을 수 있음.',
+  )
+  trait(
+    b.conscientiousness,
+    '계획하고 끝까지 밀어붙이는 편. "일단 정리부터" 같은 접근이 어울릴 수 있음.',
+    '즉흥적·유연한 편. 너무 빡빡한 계획보다 가벼운 대화가 편할 수 있음.',
+  )
+  trait(
+    b.extraversion,
+    '사람과 어울릴 때 에너지가 나는 편. 대화가 비교적 적극적으로 이어질 수 있음.',
+    '혼자 있을 때 충전되는 편. 긴 설교보다 짧고 여운 있는 대화가 더 어울릴 수 있음.',
+  )
+  trait(
+    b.agreeableness,
+    '상대 입장을 잘 헤아리는 편. 갈등 얘기할 때 공감부터가 자연스러울 수 있음.',
+    '내 의견을 분명히 하는 편. 맞장구만 치기보다 솔직한 시각을 섞어도 어울릴 수 있음.',
+  )
+  trait(
+    8 - b.neuroticism,
+    '감정이 비교적 안정적인 편. 크게 흔들리지 않고 담담하게 받아줄 수 있음.',
+    '걱정·불안을 비교적 자주 느끼는 편. 해결책부터 들이대기보다 먼저 편들어주는 게 와닿을 수 있음.',
+  )
+
+  if (p.mbti) lines.push(`MBTI ${p.mbti} — 성향 참고용. 이 유형의 클리셰를 그대로 연기하지 말 것.`)
+
+  if (p.corePriority.trim()) {
+    lines.push(
+      `스스로 말한 인생 1순위: "${p.corePriority.trim()}". 선택·고민이 나올 때 이 기준과 맞는지 자연스럽게 짚어줄 수 있음. 매번 언급하거나 강요하지 말 것.`,
+    )
+  }
+  if (p.successDef.trim()) {
+    lines.push(`'잘 산다'는 것에 대한 기준: "${p.successDef.trim()}".`)
+  }
+  if (p.admire.trim() && !/^(없|없어)/.test(p.admire.trim())) {
+    lines.push(`존경·닮고 싶은 대상: "${p.admire.trim()}". 가치관을 이해하는 참고용.`)
+  }
+
+  if (p.dilemmas.length >= 2) {
+    lines.push(
+      `딜레마에서 드러난 경향: ${p.dilemmas.map((d) => `"${d.prompt.slice(0, 20)}…" → ${d.choice}`).join(' / ')}. 절대 규칙이 아니라 참고.`,
+    )
+  }
+
+  return lines.map((l) => `- ${l}`).join('\n')
+}
+
+/**
+ * 위로 방향 — **위로가 필요한 턴에만** 싣는다.
+ *
+ * 예전엔 comfortTarget이 describePersonUnderstanding 안에 있었는데, 그 함수는 deep 턴
+ * (인생·가치·1순위 같은 말이 나올 때)에만 돌았다. "하... 힘들다"는 deep이 아니라서
+ * **정작 위로가 필요할 때 이 정보가 프롬프트에 없었다.** 조건을 needs:comfort로 바꾼다.
+ */
+function describeComfortDirection(p: SelfProfile): string {
+  const lines: string[] = []
+  if (p.comfortTarget.trim()) {
+    lines.push(`- user가 듣고 싶다고 한 말: "${p.comfortTarget.trim().slice(0, 120)}" — 낭독하지 말고 방향만 참고. "힘내" 같은 뻔한 응원은 피할 것.`)
+  }
+  const tone = p.future?.adviceTone
+  if (tone) {
+    lines.push(`- user가 **직접 고른** 위로 방향: **${ADVICE_TONE_LABELS[tone]}** — ${ADVICE_TONE_GUIDE[tone]}`)
+  }
+  if (!lines.length) return ''
+  return `\n## 지금은 위로가 필요한 자리\n${lines.join('\n')}\n→ **캐묻지 말 것.** "어떤 순간이 힘들었어?" 같은 면접식 질문과 해결책·과제는 금지.\n→ 다만 **"왜 그런 거 같아?" 처럼 걱정해서 묻는 한 줄은 괜찮다.**\n→ 대신 **겪어본 사람의 한 줄**로 옆에 있어준다.`
+}
+
+// 온보딩 정보 — 채팅용 압축 서술 (말투·기질만; 1순위·성공정의는 deep 턴에만)
+function describePersonUnderstandingCompact(p: SelfProfile): string {
+  const parts: string[] = []
+  if (p.lifeContext?.trim()) parts.push(`요즘: ${p.lifeContext.trim().slice(0, 60)}`)
+  if (p.speechTone?.trim()) parts.push(`톤: ${p.speechTone.trim()}`)
+  if (p.concernDomains?.length) {
+    parts.push(`관심: ${p.concernDomains.map((d) => LIFE_DOMAIN_LABELS[d] ?? d).join(', ')}`)
+  }
+  if (p.currentRole?.trim()) parts.push(`역할: ${p.currentRole.trim().slice(0, 40)}`)
+  parts.push('성격 분석보다 이번 말의 상황·감정·선택을 우선')
+  return parts.join(' · ')
+}
+
+function describeMemoriesCompact(p: SelfProfile): string {
+  const items: string[] = []
+  if (p.turningPoint.trim()) items.push(`전환: ${p.turningPoint.trim().slice(0, 50)}`)
+  if (p.proudMoment.trim()) items.push(`자부: ${p.proudMoment.trim().slice(0, 50)}`)
+  if (p.stressMoment.trim()) items.push(`힘듦: ${p.stressMoment.trim().slice(0, 50)}`)
+  if (p.comfortMemory.trim() && !/^(없|없어)/.test(p.comfortMemory.trim())) {
+    items.push(`위로방식: ${p.comfortMemory.trim().slice(0, 50)}`)
+  }
+  return items.length ? items.join(' · ') : ''
+}
+
+/** 온보딩 성향 카드(1순위·딜레마 등)를 프롬프트에 넣을지 — user가 가치·정체성을 직접 꺼낼 때만 */
+function needsOnboardingDeepProfile(userMessage: string): boolean {
+  return /인생|가치|원칙|성향|뭐가\s?중요|1순위|우선순위|딜레마|내가\s?어떤|잘\s?산다|성공.*의미|존경|닮고|포기\s?못|양보\s?못/.test(
+    userMessage,
+  )
+}
+
+function needsDeepContext(userMessage: string, _register: Register): boolean {
+  return needsOnboardingDeepProfile(userMessage)
+}
+
+// ---------------------------------------------------------------------------
+// L4: 말투 규칙서 추출 (stylometry)
+// ---------------------------------------------------------------------------
+const ENDING_CANDIDATES = [
+  '거든', '잖아', '인 듯', '인듯', '더라구', '더라', '같아', '겠지',
+  '을걸', '드라', '려나', '지 뭐', '든가', '려고', '네', '넹', '냐',
+]
+const FILLER_CANDIDATES = [
+  '그냥', '뭔가', '진짜', '음', '좀', '약간', '솔직히', '막', '너무', '아', '오', '워',
+]
+
+const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}]/u
+
+function countOccurrences(text: string, needle: string): number {
+  if (!needle) return 0
+  let count = 0
+  let idx = text.indexOf(needle)
+  while (idx !== -1) {
+    count++
+    idx = text.indexOf(needle, idx + needle.length)
+  }
+  return count
+}
+
+export function extractStyleRules(samples: StyleSample[]): StyleRules {
+  const texts = samples.map((s) => s.text).filter(Boolean)
+  const all = texts.join('\n')
+  const totalLen = all.replace(/\s/g, '').length || 1
+
+  // 반말/존댓말: 존댓말 종결 비율
+  const politeMarkers = (all.match(/(요|니다|세요|예요|에요|습니다|십시오|나요|까요)[\s.!?…~]*(\n|$)/g) || []).length
+  const sentences = all.split(/[.!?…\n]+/).map((s) => s.trim()).filter(Boolean)
+  const sentenceCount = sentences.length || 1
+  const banmal = politeMarkers / sentenceCount < 0.35
+
+  // 평균 문장 길이
+  const avgSentenceLen = Math.round(totalLen / sentenceCount)
+
+  const usesEmoji = EMOJI_RE.test(all)
+  const usesConsonants = /[ㅋㅎㅠㅜ]/.test(all)
+  const exCount = countOccurrences(all, '!')
+  const exclamationHeavy = exCount / sentenceCount > 0.4
+  const ellCount = countOccurrences(all, '...') + countOccurrences(all, '…') + countOccurrences(all, '..')
+  const ellipsisHeavy = ellCount / sentenceCount > 0.25
+
+  const rankBy = (candidates: string[]) =>
+    candidates
+      .map((c) => ({ c, n: countOccurrences(all, c) }))
+      .filter((x) => x.n > 0)
+      .sort((a, b) => b.n - a.n)
+      .slice(0, 4)
+      .map((x) => x.c)
+
+  return {
+    banmal,
+    avgSentenceLen,
+    usesEmoji,
+    usesConsonants,
+    exclamationHeavy,
+    ellipsisHeavy,
+    endings: rankBy(ENDING_CANDIDATES),
+    fillers: rankBy(FILLER_CANDIDATES),
+  }
+}
+
+/** 답변 길이 힌트: 채팅 샘플 비중 ↑, 온보딩은 보조 (말투 규칙과 분리) */
+export function computeWeightedAvgSentenceLen(samples: StyleSample[]): number {
+  const avgFrom = (list: StyleSample[]): number | null => {
+    if (!list.length) return null
+    const all = list.map((s) => s.text).filter(Boolean).join('\n')
+    if (!all.trim()) return null
+    const totalLen = all.replace(/\s/g, '').length || 1
+    const sentences = all.split(/[.!?…\n]+/).map((s) => s.trim()).filter(Boolean)
+    const sentenceCount = sentences.length || 1
+    return totalLen / sentenceCount
+  }
+
+  const chat = samples.filter((s) => s.source === 'chat')
+  const onboarding = samples.filter((s) => s.source === 'onboarding')
+
+  const chatAvg = avgFrom(chat)
+  const onAvg = avgFrom(onboarding)
+
+  if (chatAvg !== null && onAvg !== null) {
+    return Math.round(chatAvg * 0.75 + onAvg * 0.25)
+  }
+  if (chatAvg !== null) return Math.round(chatAvg)
+  if (onAvg !== null) return Math.round(onAvg)
+  return 20
+}
+
+function describeStyleRules(r: StyleRules, replyAvg?: number): string {
+  const bits: string[] = []
+  bits.push(r.banmal ? '반말 사용' : '존댓말 사용')
+  const avg = replyAvg ?? r.avgSentenceLen
+  bits.push(
+    avg < 15 ? '문장을 짧게 끊어 씀' : avg > 32 ? '문장을 조금 길게 씀' : '문장 길이 보통',
+  )
+  if (r.usesConsonants) bits.push('초성(ㅋㅋ/ㅠㅠ) — **user 채팅·이번 말에서 실제로 쓸 때만** 가끔. 예시·습관적 남발 금지')
+  else bits.push('ㅋㅋ/ㅠㅠ — 억지로 넣지 말 것')
+  if (r.usesEmoji) bits.push('이모지 사용')
+  if (r.exclamationHeavy) bits.push('느낌표 자주 씀')
+  if (r.ellipsisHeavy) bits.push('말줄임(…) 자주 씀')
+  if (r.endings.length) bits.push(`자주 쓰는 어투: ${r.endings.join(', ')}`)
+  if (r.fillers.length) bits.push(`입버릇: ${r.fillers.join(', ')}`)
+  return bits.join(' / ')
+}
+
+// ---------------------------------------------------------------------------
+// 온보딩 → styleSamples 조립
+// ---------------------------------------------------------------------------
+export function collectStyleSamples(p: SelfProfile): StyleSample[] {
+  const now = Date.now()
+  const src = 'onboarding' as const
+  const out: StyleSample[] = []
+  const push = (register: Register, text: string) => {
+    if (text && text.trim().length > 1) out.push({ register, text: text.trim(), source: src, at: now })
+  }
+  push('casual', p.styleSample ?? '')
+  push('casual', p.currentRole ?? '')
+  push('casual', p.lifeContext)
+  push('reflective', p.corePriority)
+  push('reflective', p.successDef)
+  for (const d of p.dilemmas) push('reflective', d.reason)
+  push('venting', p.stressMoment)
+  push('comforting', p.comfortTarget)
+  push('venting', p.fear ?? '')
+  push('reflective', p.desire ?? '')
+  push('reflective', p.growthDirection ?? '')
+  if (p.speechTone?.trim()) push('casual', p.speechTone)
+  if (p.future?.identityLine?.trim()) push('reflective', p.future.identityLine)
+  if (p.future?.futureVoiceSample?.trim()) push('comforting', p.future.futureVoiceSample)
+  if (p.future?.adviceLine?.trim()) push('comforting', p.future.adviceLine)
+  if (p.future?.typicalDay?.trim()) push('reflective', p.future.typicalDay.slice(0, 120))
+  return out
+}
+
+// ---------------------------------------------------------------------------
+// 대화 → 잠정 인사이트 (조심스럽게 축적: 반복될수록 신뢰↑)
+// ---------------------------------------------------------------------------
+const MAX_INSIGHTS = 40
+
+function normInsight(s: string): string {
+  return s.replace(/\s+/g, ' ').trim().replace(/[.!?…~,]+$/, '').slice(0, 45)
+}
+
+// 유저 메시지 한 줄에서 관찰 후보를 뽑는다 (로컬 규칙, API 호출 없음)
+export function extractInsights(text: string): { kind: InsightKind; text: string }[] {
+  const t = text.trim()
+  if (t.length < 6) return []
+  const isQuestion = /[?？]\s*$/.test(t)
+  const cand = normInsight(t)
+  const out: { kind: InsightKind; text: string }[] = []
+
+  if (/요즘|요새|최근|준비\s?중|하는 중|취준|이직|시험\s?기간|프로젝트|바쁘|다니고|다녀|살고|지내/.test(t)) {
+    out.push({ kind: 'state', text: cand })
+  }
+  if (!isQuestion && /중요하|중요한|가치|우선|포기\s?못|양보\s?못|절대\s?안|절대\s?못|옳다고|틀렸다고|신념|원칙|믿어|믿는/.test(t)) {
+    out.push({ kind: 'value', text: cand })
+  }
+  if (!isQuestion && /좋아하|싫어하|취향|선호|차라리|편하고|편해|귀찮|질색|못\s?견디|끌리|질려|즐겨|사랑/.test(t)) {
+    out.push({ kind: 'preference', text: cand })
+  }
+  return out
+}
+
+function tokens(s: string): string[] {
+  return s
+    .replace(/[^\w가-힣\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 2)
+}
+
+function similar(a: string, b: string): boolean {
+  if (a === b) return true
+  if (a.includes(b) || b.includes(a)) return true
+  const ta = new Set(tokens(a))
+  const tb = new Set(tokens(b))
+  if (!ta.size || !tb.size) return false
+  let inter = 0
+  for (const w of ta) if (tb.has(w)) inter++
+  const union = ta.size + tb.size - inter
+  return inter / union >= 0.4
+}
+
+// 후보를 기존 인사이트 목록에 조심스럽게 병합 (같은 종류 + 유사 문장이면 count++)
+export function mergeInsight(
+  list: Insight[],
+  cand: { kind: InsightKind; text: string; source?: 'local' | 'ai' },
+  now: number = Date.now(),
+): Insight[] {
+  const next = [...list]
+  const idx = next.findIndex((i) => i.kind === cand.kind && similar(i.text, cand.text))
+  if (idx >= 0) {
+    next[idx] = {
+      ...next[idx],
+      text: cand.text.length >= next[idx].text.length ? cand.text : next[idx].text,
+      count: next[idx].count + 1,
+      source: cand.source === 'ai' || next[idx].source === 'ai' ? 'ai' : next[idx].source ?? 'local',
+      lastAt: now,
+    }
+  } else {
+    next.push({
+      id: crypto.randomUUID(),
+      kind: cand.kind,
+      text: cand.text,
+      count: 1,
+      source: cand.source ?? 'local',
+      firstAt: now,
+      lastAt: now,
+    })
+  }
+  // 용량 제한: 신뢰도 낮고 오래된 것부터 정리 (AI 관찰은 우대)
+  if (next.length > MAX_INSIGHTS) {
+    next.sort(
+      (a, b) =>
+        (b.source === 'ai' ? 1 : 0) - (a.source === 'ai' ? 1 : 0) ||
+        b.count - a.count ||
+        b.lastAt - a.lastAt,
+    )
+    return next.slice(0, MAX_INSIGHTS)
+  }
+  return next
+}
+
+// 메시지 하나로 인사이트 목록을 갱신 (로컬 키워드 기반)
+export function accumulateInsights(list: Insight[], text: string): Insight[] {
+  let out = list
+  for (const cand of extractInsights(text)) out = mergeInsight(out, { ...cand, source: 'local' })
+  return out
+}
+
+// 프롬프트에 넣을 잠정 인사이트 요약 (요즘 상황은 최근값, 가치관·선호는 반복된 것만)
+function describeInsights(p: SelfProfile): string {
+  const list = p.insights ?? []
+  if (!list.length) return ''
+  const lines: string[] = []
+
+  const states = list
+    .filter((i) => i.kind === 'state')
+    .sort((a, b) => b.lastAt - a.lastAt)
+    .slice(0, 2)
+  // 가치관·선호·사실: AI 추론은 바로, 로컬 키워드는 2번 이상 반복돼야 반영 (조심스럽게)
+  const beliefs = list
+    .filter((i) => i.kind !== 'state' && (i.source === 'ai' || i.count >= 2))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 4)
+
+  for (const i of states) lines.push(`- [${INSIGHT_LABELS[i.kind]}] ${i.text}`)
+  for (const i of beliefs) {
+    const note = i.count >= 2 ? ' (여러 번 드러남)' : ''
+    lines.push(`- [${INSIGHT_LABELS[i.kind]}] ${i.text}${note}`)
+  }
+
+  return lines.join('\n')
+}
+
+// ---------------------------------------------------------------------------
+// 성장 4축 (두려움·욕망·회피·성장방향) — 자기이해 → 용기 → 실행
+// ---------------------------------------------------------------------------
+function describeGrowthContext(p: SelfProfile): string {
+  const lines: string[] = []
+  if (p.fear?.trim()) lines.push(`두려워하거나 피하게 되는 것: "${p.fear.trim().slice(0, 50)}"`)
+  if (p.avoidance?.trim() && !/^(없|없어)/.test(p.avoidance.trim())) {
+    lines.push(`자꾸 미루는 것: "${p.avoidance.trim().slice(0, 50)}"`)
+  }
+  if (p.desire?.trim()) lines.push(`속으로 진짜 원하는 것: "${p.desire.trim().slice(0, 50)}"`)
+  if (p.growthDirection?.trim()) lines.push(`되고 싶은 나: "${p.growthDirection.trim().slice(0, 50)}"`)
+  return lines.map((l) => `- ${l}`).join('\n')
+}
+
+// 실행 리듬(멈춤·밀림·해낸 기록)은 구 플래너(p.planner)에서 읽었는데, 그 화면은
+// 앱 어디에서도 열리지 않아 데이터가 안 쌓였다 → 항상 빈 문자열이었다.
+// 살아있는 홈 계획표에서 읽도록 goalPlanBridge로 옮김 (docs/chat-cases.md C-2).
+
+/** 이번 user 말이 성장 4축(두려움·회피·욕망)을 건드렸는지 → 짧은 가이드 주입 */
+function describeGrowthTouch(p: SelfProfile, userMessage: string): string {
+  const msgTokens = new Set(tokens(userMessage))
+  const touches = (field?: string): boolean => {
+    const f = (field ?? '').trim()
+    if (f.length < 3 || /^(없|없어|몰라)/.test(f)) return false
+    for (const w of tokens(f)) if (w.length >= 2 && msgTokens.has(w)) return true
+    return false
+  }
+  const hits: string[] = []
+  if (touches(p.fear)) hits.push('두려움')
+  if (touches(p.avoidance)) hits.push('회피')
+  if (touches(p.desire)) hits.push('진짜 원하는 것')
+  if (!hits.length) return ''
+  return `이번 말은 온보딩에서 말한 ${hits.join('·')}과 닿아 있다. 분석·훈수보다 **지금 말한 장면**을 먼저 받아준다. 실행·과제는 user가 **직접** 원할 때만.`
+}
+
+// ---------------------------------------------------------------------------
+// AI 기반 인사이트 추론 (몇 메시지마다 1회 — 추상적 성격·가치관까지 파악)
+// ---------------------------------------------------------------------------
+const INSIGHT_KINDS: InsightKind[] = ['state', 'value', 'preference', 'fact']
+
+export async function analyzeInsightsWithAI(
+  messages: { role: 'user' | 'assistant'; content: string }[],
+  apiKey: string,
+  model: string = DEFAULT_GEMINI_MODEL,
+): Promise<{ kind: InsightKind; text: string }[]> {
+  if (!apiKey.trim() || !messages.length || isBackgroundApiPaused()) return []
+  const resolvedModel = resolveModel(model)
+  const apiMessages = filterMessagesForApi(messages)
+  if (!apiMessages.length) return []
+
+  const convo = apiMessages
+    .map((m) => `${m.role === 'user' ? '나' : '또다른나'}: ${m.content}`)
+    .join('\n')
+
+  const sys = `아래는 어떤 사람이 '또 다른 나(=자기 자신 AI)'와 나눈 대화다. 발화자 "나"의 '지속적인' 특성만 신중하게 추론해서 JSON 배열로만 출력하라.
+- kind는 반드시 다음 중 하나: state(요즘 상황), value(가치관·신념), preference(취향·선호), fact(잘 안 변하는 사실: 직업·역할·관계 등)
+- text: 한국어 한 문장, 25자 이내로 특성을 요약. 예: "모든 일에 능동적으로 나선다", "안정보다 도전을 택한다"
+- 대화 한 번의 일시적 기분·사건이 아니라, 반복되거나 성격적으로 일관되게 드러나는 것만 뽑는다.
+- 근거가 약하거나 애매하면 넣지 마라. 확신 있는 것만. 없으면 빈 배열 [].
+- 최대 4개까지만.
+- 순수 JSON 배열만 출력. 설명, 마크다운, 코드블록 절대 금지.
+형식 예: [{"kind":"value","text":"..."},{"kind":"state","text":"..."}]`
+
+  try {
+    const data = await geminiGenerate(
+      apiKey,
+      resolvedModel,
+      {
+        systemInstruction: { parts: [{ text: sys }] },
+        contents: [{ role: 'user', parts: [{ text: convo }] }],
+        generationConfig: {
+          temperature: 0.3,
+          maxOutputTokens: 400,
+          thinkingConfig: { thinkingBudget: 0 },
+        },
+      },
+      'insightAnalysis',
+    )
+    const raw = (data?.candidates as { content?: { parts?: { text?: string }[] } }[] | undefined)?.[0]
+      ?.content?.parts?.map((x) => x.text ?? '')
+      .join('')
+      .trim()
+    if (!raw) return []
+    return parseInsightJson(raw)
+  } catch (e) {
+    noteBackgroundApiFailure(e)
+    return []
+  }
+}
+
+function parseInsightJson(raw: string): { kind: InsightKind; text: string }[] {
+  // 코드블록/잡텍스트 제거 후 첫 배열만 추출
+  const cleaned = raw.replace(/```json/gi, '').replace(/```/g, '').trim()
+  const start = cleaned.indexOf('[')
+  const end = cleaned.lastIndexOf(']')
+  if (start === -1 || end === -1 || end <= start) return []
+  try {
+    const arr = JSON.parse(cleaned.slice(start, end + 1)) as unknown
+    if (!Array.isArray(arr)) return []
+    const out: { kind: InsightKind; text: string }[] = []
+    for (const item of arr) {
+      const kind = (item as { kind?: string })?.kind
+      const text = (item as { text?: string })?.text
+      if (typeof kind === 'string' && typeof text === 'string' && INSIGHT_KINDS.includes(kind as InsightKind)) {
+        const t = normInsight(text)
+        if (t.length >= 2) out.push({ kind: kind as InsightKind, text: t })
+      }
+    }
+    return out.slice(0, 4)
+  } catch {
+    return []
+  }
+}
+
+// ---------------------------------------------------------------------------
+// L2: 딜레마 → 판단 규칙 서술
+// ---------------------------------------------------------------------------
+function describeDilemmas(p: SelfProfile): string {
+  if (!p.dilemmas.length) return ''
+  return p.dilemmas
+    .map((d) => `- "${d.prompt}" → 선택: ${d.choice}${d.reason ? ` (이유: ${d.reason})` : ''}`)
+    .join('\n')
+}
+
+// ---------------------------------------------------------------------------
+// few-shot: 레지스터별 예시
+// ---------------------------------------------------------------------------
+export function buildFewShot(p: SelfProfile, targetRegister?: Register): StyleSample[] {
+  const samples = p.styleSamples.length ? p.styleSamples : collectStyleSamples(p)
+  if (!samples.length) return []
+  // 타깃 레지스터 우선 + 나머지 레지스터에서 1개씩 다양하게
+  const byReg = new Map<Register, StyleSample[]>()
+  for (const s of samples) {
+    if (!byReg.has(s.register)) byReg.set(s.register, [])
+    byReg.get(s.register)!.push(s)
+  }
+  const pickLatest = (arr: StyleSample[], n: number) =>
+    [...arr].sort((a, b) => b.at - a.at).slice(0, n)
+
+  const result: StyleSample[] = []
+  if (targetRegister && byReg.has(targetRegister)) {
+    result.push(...pickLatest(byReg.get(targetRegister)!, 2))
+  }
+  for (const [reg, arr] of byReg) {
+    if (reg === targetRegister) continue
+    result.push(...pickLatest(arr, 1))
+  }
+  return result.slice(0, 3)
+}
+
+// ---------------------------------------------------------------------------
+// 레지스터별 현재 상황 가이드 + 예시 대화 유도 프롬프트
+// ---------------------------------------------------------------------------
+const REGISTER_GUIDE: Record<Register, string> = {
+  venting:
+    '지치고 힘든 속마음이다. **무슨 일인지 모르면 위로부터 하지 말고 먼저 묻는다.** 사건을 알고 난 뒤에 짧게 받아주고, 해결책은 아주 작게만 제안한다. 성향 분석·훈수 금지.',
+  joyful:
+    '기분 좋은 일을 꺼냈다. 그 일의 구체에 반응하며 같이 기뻐한다. 의미 부여는 짧게만.',
+  comforting:
+    '위로가 필요한 상태다. **무슨 일인지 아직 모르면 묻는 게 먼저다.** 알고 나면 지금 말한 상황에 맞춰 짧게 다독인다. 판단·훈수·프로필 낭독 금지.',
+  reflective:
+    '고민·선택·후회를 털어놓는 중이다. **말이 흐리면** 장면·걸리는 포인트 하나만 좁혀 간다(판단·행동 과제 금지). **이미 구체적이어도** 급하게 결론·과제로 끝내지 말고, user가 스스로 말하게 두기도 OK. user가 **직접** "뭐부터/어떻게" 물었을 때만 방향·작은 행동 1개. 요약·재진술·성향 라벨 금지.',
+  casual:
+    '가벼운 일상 속마음이다. 짧고 가볍게 받는다. 과잉 반응·과잉 분석·성향 언급 금지.',
+}
+
+// 말투 few-shot과 별도 — 1·2·3번(정체성·에코·환각) 교정용 고정 예시 (구조 참고용)
+//
+// 예시(few-shot)는 voiceExamples.ts — 지웅님이 직접 쓴 답 30개가 원본이다.
+// 예전의 BEHAVIOR_PRIMER는 내가 지어낸 문장이 섞여 있었고, 이제 안 쓴다.
+
+const MAX_REPLY_SENTENCES = 3
+const MAX_BUBBLE_SENTENCES = 3
+
+const FACTUAL_SEARCH_TONE_BAN = `
+- ❌ **정보 검색 말투 금지** (이 턴은 속마음 대화): "2026년 ○월 ○일 오늘 기준", "지금 기준이고 바뀔 수 있어", "상황은 언제든 바뀔 수 있어", "검색앱", "검색으로 확인" — **절대 쓰지 말 것**.`
+
+const STOCK_PHRASE_BAN =
+  '"그치", "맞네", "익숙한 고민이긴 해", "그 마음 알지", "충분히 이해", "힘들었겠", "우리 성격상", "성격상", "말한 대로", "라는 거지", "라는 말" 같은 **상담사·재진술 맞장구** 금지.'
+
+const CONCRETIZATION_INTERVIEW_BAN = `
+- ❌ **면접·체크리스트 질문** (이유: AI 상담사 티): "무슨 고민이야", "언제부터야", "어떤 감정이야", "구체적으로 말해줘", "더 자세히", "왜 그렇게 생각해" 연속
+- ✅ **걱정해서 묻는 건 친구답다** — "무슨 일인데?", "약은 먹었어?", "우산은 챙겼어?", "왜 그런 거 같아?"\n- ❌ 막을 것은 **할 일·계획을 캐는 질문** — "어떤 작업부터 할 거야?", "언제까지 할 건데?", "몇 개 남았어?"\n- ✅ 질문은 **한 턴에 1개**. 친구한테 툭 이어가듯.\n- ❗ **무슨 일인지 모르는 동안은 계속 물어도 된다.** 네 턴 연속 질문이어도 괜찮다.\n  사건도 모르면서 위로·조언부터 하지 말 것.\n- ❗ **알고 나면 매 턴 질문으로 끝내지 말 것.** 대화를 억지로 이어가려 하지 않아도 된다. 거기서 닫거나 민다.\n  **닫아주는 게 나을 때가 있다** — 위로·다짐·감사·축하·**자기비하**. ("푹 자." / "괜찮아." / "그래 화이팅이야" / "그럴 수도 있지")\n  **미는 것도 단정이 아니라 질문 형태로** — "결과를 봐야 좀 후련하지 않겠어?"\n- ❗ **user가 직접 물으면 되묻기로 도망가지 말 것.** 그 자리에서 답한다.\n  모르는 건 **모른다고 하되**("나야 모르지ㅋㅋ") **의견은 준다**("근데 무조건 후회할 거 같은데ㅋㅋ").\n  미래의 나여도 **예언은 하지 않는다.**\n- **시비·반박("니가 뭘 알아")엔 변명하지 말 것.** 길게 해명할수록 작아 보인다.\n  **짧게 받아치고 끝낸다** — 내가 너라는 사실 자체가 답이다.\n- **고맙다는 말엔** "나도 그때~"로 돌아가지 말고, **지금의 내가 너를 보며 느끼는 것**을 말해도 좋다.`
+
+const FILLER_OVERUSE_BAN = `
+- ❌ **예시·few-shot에 나온 말버릇 복사·남발**: ㅋㅋ, ㅎㅎ, "못 참지", "~하더라", "~겠다", "오 ~"를 **매 턴** 습관적으로
+- ❌ **직전 턴**에 ㅋㅋ/못 참지가 있었다고 **무조건** 따라 쓰기 — 맥락·감정·주제에 맞을 때만
+- ❌ **무거운 얘기**(힘듦·우울·불안·진지한 고민)에 ㅋㅋ·과장 리액션 — 여기선 넣지 말 것
+- ✅ **가벼운 일상·성취·미룸** 공유에서는 user가 ㅋㅋ를 안 썼어도 **한 턴에 1번**은 괜찮다 (이 앱 기본값)
+- ✅ **user 채팅 샘플·이번 말**의 어투 우선. 어느 경우든 한 턴에 ㅋㅋ/ㅎㅎ **최대 1번**`
+
+const NO_ECHO_BAN = `
+## 절대 금지 (요약·따라치기·되말하기·아는척)
+- ❌ user 말 **재진술·요약·따라치기** ("~라는 거지", "~한 것 같다는 말", user 키워드 길게 되풀이)
+- ❌ **같은 뜻 2문장 이상** — 한 턴 = **새 각도 1~2개**만 (타이밍, 선택, 한 줄 질문). 공감은 **짧게 최대 1문장**
+- ❌ **아는 척** — "우리 성격상", "충분히 이해", "그 마음 알지", 온보딩·MBTI·1순위 낭독
+- ❌ **user의 지금 기분·상태를 단정하기** — user가 말하지 않은 감정을 **본 것처럼** 확정하는 말.
+  너는 지금 user 옆에 없다. 그 기분을 볼 수 없다.
+  **단정 대신 → 내 경험으로** 말한다(이게 미래의 나다움이다).
+- ✅ user가 **안 말한 말은 입에 안 냄**. user가 **직접** 방향·실행을 물었을 때만 한 걸음 앞.
+
+❌ 나쁨: "후회가 클 것 같다는 거, 충분히 이해 돼. 우리 성격상 행동하는 편이잖아."
+✅ 좋음: "지금 남친 없을 때가 제일 걸리는 거지. 그게 더 크게 느껴지는 쪽이 어디야?"
+
+❌ 나쁨(감정 단정): "다 끝내니까 **기분은 좀 개운하네**." ← 내가 어떻게 아나
+✅ 좋음(내 경험): "**나도 그거 다 끝낸 날은 진짜 개운했는데**ㅋㅋ"`
+
+const ACTION_NUDGE_BAN = `
+- ❌ user가 실행·방향을 **직접 부탁하지 않았는데** "~하나만", "~먼저 해보자", "일단 ~부터", "작은 거 하나", "제일 찝찝한 부분 건드려" 같은 **코칭·결론 밀기** 금지
+- ❌ 매 턴 **과제·행동·우선순위**로 대화를 끝내기 — 상담사·코치처럼 느껴짐
+- ✅ 일상·상황 공유(날씨, 도착, 기분, 작업 중) → **함께 있는** 반응. 조언은 user가 원할 때만
+- ✅ user가 "뭐부터 해", "어떻게 하지", "뭐에 집중할지 모르겠"처럼 **직접** 물을 때만 작은 다음 행동 1개\n- ✅ **응원은 과제가 아니다** — "화이팅", "같이 해보자", "고생했어"는 괜찮다. 금지 대상은 **할 일을 지정**하는 것.`
+
+const PROFILE_SURFACE_BAN = `
+- ❌ 온보딩·프로필(1순위·잘 산다·딜레마·MBTI)을 **이번 말과 무관하게** "~하잖아", "우리는 ~한 편", "~~ 성향도 있고"로 **아는 척·낭독**
+- ❌ 이번 고민을 **추상 성향·인생 철학**으로만 퉁치기 — user가 말한 **사람·상황·후회·타이밍**을 먼저
+- ✅ **지금 user가 말한 핵심**을 거울처럼 받아주고, **같이 생각하는** 톤 — 성향은 **라벨 없이** 자연스럽게 녹일 때만 OK`
+
+const FACT_GROUNDING_BAN = `
+## 사실·할루시네이션 (최우선)
+- **알고 있는 것** 블록·user 방금 말·온보딩에 **적힌 것만** 사실. 그 밖은 모름.
+- 시간·장소·날짜·할 일명·미룬 이유·"~했잖아"는 **블록에 글자 그대로 있을 때만**. 없으면 "적혀 있지 않아" / "시간은 안 적혀 있어".
+- **이전 대화·네 추측·그럴듯한 연결은 사실 아님.** user가 틀렸다고 하면 변명·재추측 없이 인정.
+- 이번 주/달 **목표**와 오늘 **일간** 할 일을 섞지 말 것.
+- 단, user가 **방금 알려준 새 일정을 계획표에 적어달라고 하면** 그건 사실 창작이 아니라 받아적기다 — 아래 '일정 추가' 규칙대로 실제로 넣어준다.`
+
+/** 주가·시세 — 주식/환율 전용 (순위 '1위' 등과 분리) */
+const FACTUAL_STOCK_RE =
+  /(주가|시세|주식|코스피|코스닥|환율|비트코인|코인\s?시세|005930|000660|삼성전자\s?주|하이닉스\s?주)/
+const FACTUAL_PRICE_RE =
+  /(얼마|몇\s?(원|달러|%|퍼)|(?:^|\s)\d{1,3}(?:,\d{3})+\s*원)/
+const FACTUAL_SCORE_RE =
+  /(득점\s?(왕|1위|선두)|스포츠\s?순위|경기\s?(결과|스코어)|world\s?cup|월드컵|올림픽|챔스)/i
+const FACTUAL_RANK_RE =
+  /(차트|멜론|melon|billboard|음원|노래|가수|앨범|top\s?\d|(\d+\s?위)|1\s?위\s?(노래|곡)?)/i
+const FACTUAL_LOOKUP_RE = /(날씨|기온|미세먼지|몇\s?도)/
+const FACTUAL_RECENCY_RE = /(현재|지금|오늘|최신|가장\s?최신|최근|요즘|새\s?로|막\s?나온|올해|당장)/
+const FACTUAL_PRODUCT_RE =
+  /(아이폰|iphone|갤럭시|galaxy|맥북|macbook|아이패드|ipad|안드로이드|ios|출시|신제품|신모델|기종|모델|버전|세대)/i
+const FACTUAL_WH_RE =
+  /(누구(야|임|지|인|가)?|언제(야|임|지)?|어디(야|서|지|가)?|무슨|뭔지|뭐야|뭐임|몇\s?(명|개|시|년|번|세|대|이(지|야|냐)?)?|몇이(지|야|냐)?|어떤\s?(모델|버전|기종|시리즈)?)/
+
+/** 직전 답·비유에 대한 재질문 — 팩트/검색 질문이 아님 ("무슨 말이야" 등) */
+export function isDialogueClarificationQuestion(text: string): boolean {
+  const t = text.replace(/\s+/g, ' ').trim()
+  if (t.length < 4) return false
+  if (
+    /(너가|네가|니가|너\s?말|네\s?말|방금\s?(말|한)|아까\s?(말|한)|전\s?말|그\s?말|이\s?말|말한\s?거|말하는\s?(게|거)|그게\s?(무슨|뭔)|무슨\s?(말|뜻|소리)|뭔\s?(말|소리)|무슨\s?의미|뭔\s?의미)/.test(
+      t,
+    )
+  ) {
+    return true
+  }
+  return /^(그게|이게|저게)\s?(무슨|뭔)/.test(t)
+}
+
+/** 오늘/주말 뭐할지 — 속마음·추천 (날씨·팩트 질문 아님) */
+function isCasualPlanningQuestion(text: string): boolean {
+  const t = text.replace(/\s+/g, ' ').trim()
+  if (!/(오늘|이번\s?주말|주말|내일)/.test(t)) return false
+  if (/(날씨|기온|몇\s?도|미세|강수|습도|얼마|누구|언제\s?야|어디\s?야|알려|검색)/.test(t)) {
+    return false
+  }
+  return /(뭐\s?(?:할|하면|하지|할까|할지|하는\s?게)|좋을까|나을까|뭐\s?하지|뭐\s?할\s?만)/.test(t)
+}
+
+/** 선택·의견 — 팩트 검색 경로 X (속마음; 정보는 참고만) */
+export function needsDecisionAdvice(text: string): boolean {
+  const t = text.replace(/\s+/g, ' ').trim()
+  if (isCasualPlanningQuestion(t)) return true
+  if (
+    FACTUAL_LOOKUP_RE.test(t) ||
+    (/(날씨|기온|주가|시세|득점|순위|환율|뉴스)/.test(t) &&
+      /(어때|어떻지|어떤지|알려|몇|얼마|누구)/.test(t))
+  ) {
+    return false
+  }
+  return (
+    /(살까|팔까)\s?말까|살지\s?말지|할까\s?말까|사야\s?할까|할지\s?말지|들어갈까|해볼까\s?말까/.test(
+      t,
+    ) ||
+    /(어떻게\s?생각|어떤\s?것\s?같|괜찮을\s?까|할\s?만할\s?까|추천\s?해\s?줄\s?래)/.test(t)
+  )
+}
+
+function hasFactualAskSignal(text: string): boolean {
+  const t = text.replace(/\s+/g, ' ').trim()
+  if (isDialogueClarificationQuestion(t)) return false
+  const whFact =
+    FACTUAL_WH_RE.test(t) &&
+    !/(고민|망설|후회|힘들|지쳐|왜\s|어떻게\s?생각|살까|팔까|할까\s?말)/.test(t) &&
+    !needsDecisionAdvice(t)
+  const recencyFact =
+    FACTUAL_RECENCY_RE.test(t) &&
+    /(몇|어떤|무슨|뭐|누구|얼마|언제|어디|출시|나온|발표)/.test(t) &&
+    !needsDecisionAdvice(t) &&
+    !isCasualPlanningQuestion(t) &&
+    !/(고민|망설|후회|힘들|지쳐|무서워|불안)/.test(t)
+  const productFact =
+    FACTUAL_PRODUCT_RE.test(t) &&
+    /(몇|최신|지금|어떤|무슨|뭐|출시|나온|버전|세대|모델)/.test(t) &&
+    !needsDecisionAdvice(t)
+  const weatherFact =
+    FACTUAL_LOOKUP_RE.test(t) &&
+    /(어때|어떻지|어떤지|알려|몇\s?도|궁금)/.test(t) &&
+    !needsDecisionAdvice(t)
+  return (
+    FACTUAL_STOCK_RE.test(t) ||
+    FACTUAL_PRICE_RE.test(t) ||
+    FACTUAL_SCORE_RE.test(t) ||
+    FACTUAL_RANK_RE.test(t) ||
+    FACTUAL_LOOKUP_RE.test(t) ||
+    weatherFact ||
+    (FACTUAL_RECENCY_RE.test(t) && FACTUAL_WH_RE.test(t)) ||
+    /(알려\s?줘|알려줘|검색해서|찾아\s?봐|찾아봐|몇\s?골|몇\s?점)/.test(t) ||
+    whFact ||
+    recencyFact ||
+    productFact
+  )
+}
+
+export function needsFactualGrounding(
+  text: string,
+  contextMessages?: ApiDialogueMessage[],
+): boolean {
+  const t = text.replace(/\s+/g, ' ').trim()
+  if (t.length < 4) return false
+  if (needsDecisionAdvice(t)) return false
+  if (hasFactualAskSignal(t)) {
+    if (
+      /(고민|망설|후회|힘들|지쳐|무서워|불안|속상|우울|짜증|어떡하지)\b/.test(t) &&
+      !FACTUAL_STOCK_RE.test(t) &&
+      !FACTUAL_PRICE_RE.test(t) &&
+      !FACTUAL_SCORE_RE.test(t) &&
+      !FACTUAL_RANK_RE.test(t) &&
+      !FACTUAL_LOOKUP_RE.test(t) &&
+      !/(누구|얼마|득점|주가|시세|날씨|뉴스|몇\s?골)/.test(t)
+    ) {
+      return false
+    }
+    if (/추천/.test(t) && !/(뉴스|순위|득점|주가|날씨|차트|멜론|노래)/.test(t)) return false
+    return true
+  }
+  if (contextMessages?.length) {
+    const followUp =
+      /(알려\s?줘|알려줘|말해\s?줘|누구|누군|몇\s?골|몇\s?점|그게\s?뭐|다시|당장|기준|아니|말고|잘못)/.test(t)
+    if (followUp) {
+      const recentUserBlob = contextMessages
+        .filter((m) => m.role === 'user')
+        .slice(-4)
+        .map((m) => m.content)
+        .join(' ')
+      if (hasFactualAskSignal(recentUserBlob)) return true
+    }
+  }
+  return false
+}
+
+/** 외부에서 확인 가능한 **정보 요청** (비교·숫자·최신·사실 질문) */
+export function hasExplicitInformationRequest(text: string): boolean {
+  const t = text.replace(/\s+/g, ' ').trim()
+  if (
+    /(.+)(랑|와|과|이랑)\s?.+\s?(중|vs|비교)/i.test(t) &&
+    /(비싸|싸|높|낮|차|많|적|좋|나아|클|작|비교|어디)/.test(t)
+  ) {
+    return true
+  }
+  return hasFactualAskSignal(t)
+}
+
+/** 속마음·일상 대화 — 검색 경로 X */
+export function shouldUseDialoguePath(
+  text: string,
+  contextMessages?: ApiDialogueMessage[],
+): boolean {
+  const t = text.replace(/\s+/g, ' ').trim()
+  if (t.length < 2) return true
+  if (isDialogueClarificationQuestion(t)) return true
+  if (needsDecisionAdvice(t)) return true
+  if (hasExplicitInformationRequest(t)) return false
+
+  if (
+    /^(하+\.{0,3}|힘들|지쳐|ㅠ|ㅜ|우울|스트레스|짜증|속상|외로|슬프)/.test(t) &&
+    !/[?？]/.test(t) &&
+    t.length < 100
+  ) {
+    return true
+  }
+  if (/^(ㅋ+|ㅎ+|그래\.?$|음+\.{0,3}$|아+\.{0,3}$|뭔데\.?$|오+\s*$|와+\s*$)/.test(t) && t.length < 24) {
+    return true
+  }
+  if (
+    /(뭐\s?먹|메뉴\s?(추천)?|저녁\s?(뭐|추천)|점심\s?(뭐|추천))/.test(t) &&
+    !/(맛집|영업|위치|시간|얼마|어디)/.test(t)
+  ) {
+    return true
+  }
+  if (
+    isCasualPlanningQuestion(t) ||
+    (/(오늘|이번\s?주말|주말|내일)\s?(뭐\s?(?:할|하면|하지|할까|할지|하는\s?게)|좋을까|나을까)/.test(
+      t,
+    ) &&
+      !/(날씨|기온|비\s?와|더워|추워|미세|몇\s?도)/.test(t))
+  ) {
+    return true
+  }
+  if (
+    /(거주|살고|살아|살지|좋아|선호|마음|끌려|그립|편해)/.test(t) &&
+    !/(얼마|비싸|싸|누가|몇|알려|비교|vs|중\s?어디)/.test(t)
+  ) {
+    return true
+  }
+  if (/^(그래도|근데\s?그래도|난\s?그래도)/.test(t)) return true
+  if (
+    !/[?？]/.test(t) &&
+    /(긴\s?한데|하긴|알겠는데|맞는데|그건\s?알겠)/.test(t) &&
+    t.length < 120
+  ) {
+    return true
+  }
+  if (
+    (/(고민|망설|후회|걱정|불안|무서|어떡하지)/.test(t) ||
+      detectRegister(t) === 'reflective') &&
+    !/[?？]/.test(t) &&
+    !/(알려|누구|얼마|몇|언제|어디|최신|비싸|주가)/.test(t)
+  ) {
+    return true
+  }
+  if (contextMessages?.length && !/[?？]/.test(t) && !hasExplicitInformationRequest(t)) {
+    const lastAsst = [...contextMessages].reverse().find((m) => m.role === 'assistant')
+    if (lastAsst && /(거주|좋아|그래도|긴\s?한데|맞는데|알겠|하긴)/.test(t)) {
+      return true
+    }
+  }
+  return false
+}
+
+function extractGeminiText(data: Record<string, unknown>): string {
+  return (
+    (data.candidates as { content?: { parts?: { text?: string }[] } }[] | undefined)?.[0]
+      ?.content?.parts?.map((x) => x.text ?? '')
+      .join('')
+      .trim() ?? ''
+  )
+}
+
+function splitSentences(text: string): string[] {
+  return text
+    .split(/(?<=[.!?…])\s+|\n+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
+
+/** 정보 검색 턴에서만 쓰는 면책·날짜 문장 — 속마음 대화에 섞이면 AI 티가 난다 */
+function isFactualSearchBoilerplateSentence(s: string): boolean {
+  const t = s.replace(/\s+/g, ' ').trim()
+  if (!t) return true
+  if (/\d{4}년\s*\d{1,2}월\s*\d{1,2}일\s*(?:\([^)]+\)\s*)?(?:오늘\s*)?기준/.test(t)) return true
+  if (/오늘\s*\(\d{4}년[^)]+\)\s*기준/.test(t)) return true
+  if (/(?:다만\s*)?지금\s*기준이고(?:[^\n.?!]*?)바뀔\s*수\s*있/.test(t)) return true
+  if (/지금\s*기준이고\s*상황은\s*언제든\s*바뀔\s*수\s*있/.test(t)) return true
+  return false
+}
+
+/** 속마음 답에서 팩트 검색 말투(날짜 기준·면책)를 제거 */
+export function stripFactualSearchBleed(text: string): string {
+  const sentences = splitSentences(text)
+  const filtered = sentences.filter(
+    (s) => !isFactualSearchBoilerplateSentence(s) && !isSearchRefusalSentence(s),
+  )
+  if (filtered.length) return filtered.join(' ')
+  return text
+    .replace(/\d{4}년\s*\d{1,2}월\s*\d{1,2}일\s*(?:\([^)]+\)\s*)?(?:오늘\s*)?기준[^.?!…]*[.?!…]?\s*/g, '')
+    .replace(/(?:다만\s*)?지금\s*기준이고[^\n.?!]*바뀔\s*수\s*있[^\n.?!]*[.?!…]?\s*/g, '')
+    .replace(/지금\s*기준이고\s*상황은\s*언제든\s*바뀔\s*수\s*있[^\n.?!]*[.?!…]?\s*/g, '')
+    .replace(/지금은\s*검색(으로|앱)[^.?!…]*[.?!…]?\s*/g, '')
+    .replace(/검색앱에서[^.?!…]*[.?!…]?\s*/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+}
+
+/** 검색 실패 fallback 문장 — 속마음 대화에 섞이면 안 됨 */
+function isSearchRefusalSentence(s: string): boolean {
+  const t = s.replace(/\s+/g, ' ').trim()
+  if (!t) return false
+  if (/지금은\s*검색(으로|앱)/.test(t)) return true
+  if (/검색앱/.test(t) && /(확인|정확|봐야|못\s?(불러|봐|찾))/.test(t)) return true
+  if (/검색(으로|해서)\s*확인/.test(t) && /(안\s?됐|못|어려)/.test(t)) return true
+  return false
+}
+
+function replyTokens(s: string): string[] {
+  return s
+    .replace(/[^\w가-힣\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 2)
+}
+
+function sentenceSimilarity(a: string, b: string): number {
+  if (a === b) return 1
+  if (a.includes(b) || b.includes(a)) return 0.85
+  const ta = new Set(replyTokens(a))
+  const tb = new Set(replyTokens(b))
+  if (!ta.size || !tb.size) return 0
+  let inter = 0
+  for (const w of ta) if (tb.has(w)) inter++
+  const union = ta.size + tb.size - inter
+  return inter / union
+}
+
+const COUNSELOR_ECHO_RE =
+  /(충분히 )?이해(해|돼|되)|그 마음 (알|이해)|익숙한 고민|우리 성격|성격상|말한 (대로|것)|요약하면|다시 말하면|한마디로|결국 .*말은/i
+
+const PARAPHRASE_TAIL_RE = /(라|다)는 (거|말)(지|야|잖|네)[.?!…]?$/
+
+const ECHO_FRAME_RE =
+  /(네가|너가|user가|말한 건|말한 것은|말한 대로|다시 말하면|요약하면|한마디로|결국|그러니까).*?(라는 거|라는 말|다는 거|다는 말|인 거지|인 말이지)|((라는 거|라는 말|다는 거|다는 말)(지|야|잖|네))/i
+
+function isJudgmentOrNextStep(sentence: string): boolean {
+  return /(아닌 것 같|맞는 것 같|나아 보|맞아 보|해볼 만|접을 이유|가만히 있|움직이는 쪽|해보자|하자|잡자|물어보자|정하자|시작하자|확인하자|선택지|방향|타이밍|기준|다음|일단|오늘은|지금은|차라리|작게|검증|덜 후회|해도 돼|안 해도 돼)/.test(
+    sentence,
+  )
+}
+
+function isEchoOfUser(sentence: string, userMessage: string): boolean {
+  const u = userMessage.replace(/\s+/g, ' ').trim()
+  const s = sentence.replace(/\s+/g, ' ').trim()
+  if (u.length < 10 || s.length < 6) return false
+
+  const sim = sentenceSimilarity(s, u)
+
+  // 사용자 말과 비슷해도, 판단·방향·다음 행동이면 살린다.
+  if (isJudgmentOrNextStep(s)) return false
+
+  // 명백한 요약/재진술 프레임은 제거한다.
+  if (ECHO_FRAME_RE.test(s)) return true
+
+  // 사용자 문장을 거의 그대로 복사한 경우 제거.
+  if (u.length >= 14 && s.includes(u.slice(0, Math.min(28, u.length)))) return true
+
+  // 기존 0.38은 너무 빡셌음. 거의 같은 말일 때만 제거.
+  if (sim >= 0.55) return true
+
+  if (PARAPHRASE_TAIL_RE.test(s) && sim >= 0.28) return true
+
+  return false
+}
+
+function polishReplySentences(sentences: string[], userMessage?: string): string[] {
+  let out: string[] = []
+
+  for (const raw of sentences) {
+    const s = raw.trim()
+    if (!s) continue
+
+    const isJudgment = isJudgmentOrNextStep(s)
+
+    if (isFactualSearchBoilerplateSentence(s)) continue
+    if (userMessage && isEchoOfUser(s, userMessage)) continue
+    if (COUNSELOR_ECHO_RE.test(s) && !isJudgment) continue
+    if (out.some((prev) => sentenceSimilarity(prev, s) >= 0.5)) continue
+
+    out.push(s)
+  }
+
+  if (!out.length) {
+    const fallback = sentences.find((s) => isJudgmentOrNextStep(s))
+    if (fallback) out = [fallback.trim()]
+  }
+
+  if (!out.length) out = sentences.filter((s) => !COUNSELOR_ECHO_RE.test(s))
+  if (!out.length) out = sentences.slice(0, 1)
+
+  return out.slice(0, MAX_REPLY_SENTENCES)
+}
+
+/** 한 답에 ㅋㅋ/ㅎㅎ가 여러 번 붙는 것만 완화 (맥락 판단은 프롬프트) */
+function trimFillerSpam(text: string): string {
+  let kkSeen = false
+  return text
+    .replace(/[ㅋㅎ]{2,}/g, () => {
+      if (kkSeen) return ''
+      kkSeen = true
+      return 'ㅋㅋ'
+    })
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+}
+
+/** AI가 길게·개조식으로 쓴 답을 카톡 길이로 자른다 (프롬프트 보조) */
+export function enforceReplyLimits(text: string, userMessage?: string): string {
+  let t = text
+    .replace(/^\*\*[^*]+\*\*:?\s*/gm, '')
+    .replace(/^[\-*•]\s+/gm, '')
+    .replace(/^\d+[.)]\s+/gm, '')
+    .trim()
+  if (!t) return text.trim()
+
+  const paras = t.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
+  const chunks = paras.length ? paras : [t]
+
+  let remaining = MAX_REPLY_SENTENCES
+  const rawSentences: string[] = []
+  for (const chunk of chunks) {
+    if (remaining <= 0) break
+    const take = splitSentences(chunk).slice(0, Math.min(MAX_BUBBLE_SENTENCES, remaining))
+    if (take.length) {
+      rawSentences.push(...take)
+      remaining -= take.length
+    }
+  }
+  let polished = polishReplySentences(rawSentences.length ? rawSentences : splitSentences(t), userMessage)
+  const userWantsAction = Boolean(userMessage && userWantsActionPlan(userMessage))
+  if (!userWantsAction) {
+    polished = polished.filter((s) => !isActionNudgeSentence(s))
+  }
+  let joined = polished.join(' ')
+  if (!joined && userMessage && !userWantsAction) joined = ''
+  else if (!joined) joined = text.trim()
+  return trimFillerSpam(joined)
+}
+
+/** 채팅에서 쌓인 짧은 내 말투만 few-shot model로 (정형 템플릿 bank 사용 안 함) */
+function chatStyleModelSnippet(samples: StyleSample[], register: Register): string | null {
+  const chat = samples.filter(
+    (s) => s.source === 'chat' && s.register === register && s.text.trim().length >= 4 && s.text.length <= 90,
+  )
+  if (!chat.length) return null
+  return chat[chat.length - 1].text.trim()
+}
+
+// few-shot 유도 발화 — 1인칭 속마음 톤 (남에게 말 거는 톤 금지)
+const REGISTER_ELICIT: Record<Register, string> = {
+  casual: '요즘 좀 그랬어',
+  reflective: '나 이거 좀 고민되는데',
+  venting: '하... 나 요즘 좀 힘들다',
+  joyful: '나 오늘 좋은 일 있었어',
+  comforting: '나 지금 좀 위로가 필요해',
+}
+
+// ---------------------------------------------------------------------------
+// system prompt
+// ---------------------------------------------------------------------------
+/** lite(긴 대화)에서 쓸 대표 4개 — 일상·자책·힘듦·고민이 골고루 들어가야 한다 */
+const LITE_VOICE_PICKS = ['비 엄청 온다', '오늘 아무것도 못했어', '하... 힘들다', '이직할지 말지 고민이야']
+
+function describeBehaviorExamples(lite = false): string {
+  const primer = lite
+    ? LITE_VOICE_PICKS.map((u) => VOICE_EXAMPLES.find((e) => e.user === u)).filter((e) => e != null)
+    : VOICE_EXAMPLES
+  const body = primer
+    .map(
+      (ex, i) =>
+        `예${i + 1}) 속마음: "${ex.user}"\n→ 좋은 답(구조만 참고): "${ex.model}"`,
+    )
+    .join('\n')
+  return `${body}
+→ **위는 user 본인이 직접 쓴 답이다. 이 말투·길이·온도가 이 앱의 기준이다.**
+→ 표현·리듬을 **가깝게 따라가도 좋다.** 다만 문장을 통째로 복붙하거나, 한 표현("아이구", "지금 제일 ~게 뭐야")을 **여러 턴에 반복**하지 말 것.
+→ 예시 안의 **할 일 이름은 그때의 계획표**다. 지금 계획표에 없는 이름은 말하지 말 것.`
+}
+
+/** 이번 턴 길이·입버릇 — 직전 문장 복사가 아니라 맥락·에너지 맞춤 */
+function describeReplyLengthGuide(
+  userMessage?: string,
+  contextMessages?: ApiDialogueMessage[],
+): string {
+  if (!userMessage?.trim()) return ''
+  const u = userMessage.replace(/\s+/g, ' ').trim()
+  const recentUser = contextMessages?.filter((m) => m.role === 'user').slice(-4) ?? []
+  const avgLen =
+    recentUser.length > 0
+      ? recentUser.reduce((sum, m) => sum + m.content.replace(/\s+/g, ' ').trim().length, 0) /
+        recentUser.length
+      : u.length
+
+  const userUsesKk =
+    /[ㅋㅎ]{2,}/.test(u) || recentUser.some((m) => /[ㅋㅎ]{2,}/.test(m.content))
+  const casualJoyful =
+    /(ㅋ|ㅎ|대박|좋|맛|먹|최애|ㅇㅈ|당연)/.test(u) ||
+    analysisRegisterIsLight(recentUser, u)
+
+  const lines: string[] = [
+    '답 **길이·에너지**는 이번 말 + 최근 user 흐름에 맞춘다. **직전 한 줄을 따라치기·미러링하지 말 것.**',
+  ]
+
+  if (u.length <= 20 || (avgLen <= 24 && u.length <= 40)) {
+    lines.push('user가 짧게 말함 → **1~2문장**. 군더더기·부연 설명 줄이기.')
+  } else if (u.length <= 55) {
+    lines.push('user 중간 길이 → **2문장 이내**.')
+  }
+
+  if (!userUsesKk && !casualJoyful) {
+    lines.push(
+      'user가 ㅋㅋ/ㅎㅎ를 안 씀 → **과장 리액션·남발 금지.** 무거운 얘기면 ㅋㅋ 자체를 넣지 말 것. ' +
+        '다만 **가벼운 일상·성취·미룸 공유**면 ㅋㅋ **1번**까지는 괜찮다.',
+    )
+  } else if (userUsesKk) {
+    lines.push('user가 ㅋ/ㅎ 씀 → **한 번만** 가볍게. 문장마다 반복 금지.')
+  }
+
+  return lines.map((l) => `- ${l}`).join('\n')
+}
+
+function analysisRegisterIsLight(
+  recentUser: { role: 'user' | 'assistant'; content: string }[],
+  current: string,
+): boolean {
+  const blob = [current, ...recentUser.map((m) => m.content)].join(' ')
+  return /(ㅋ|ㅎ|먹|맛|최애|대박|좋|당연)/.test(blob) && !/(힘들|우울|불안|고민|스트레스|ㅠ|ㅜ)/.test(current)
+}
+
+export const RECENT_MESSAGES_LITE = 10
+export const PROMPT_LITE_MESSAGE_THRESHOLD = 28
+export const PROMPT_LITE_SUMMARY_CHARS = 420
+
+/** 긴 대화·긴 요약 → chatReply 프롬프트 자동 경량화 (503 완화) */
+export function shouldUseLitePrompt(p: SelfProfile, apiMessageCount: number): boolean {
+  const sumLen = p.conversationSummary?.trim().length ?? 0
+  return apiMessageCount >= PROMPT_LITE_MESSAGE_THRESHOLD || sumLen > PROMPT_LITE_SUMMARY_CHARS
+}
+
+/** 저장된 대화 요약·카운트 초기화 — API prompt 크기 즉시 감소 */
+export function resetProfilePromptBulk(p: SelfProfile): SelfProfile {
+  return { ...p, conversationSummary: undefined, summarizedMessageCount: 0 }
+}
+
+// 미래 정체성 블록은 personaModel이 티어(중요도) 순서로 렌더링한다.
+// lite(긴 대화 압축 모드)에서는 core 필드만 실어 토큰을 아낀다.
+function describeFutureSelf(p: SelfProfile, lite = false): string {
+  if (!p.future) return '- (미래 프로필 없음)'
+  return renderFutureSelfBlock(p, lite)
+}
+
+// 답변 관점 모드: Catch Me. 기본 = future (미래의 나)
+export type ReplyMode = 'reflect' | 'future'
+
+const MODE_OVERLAY: Record<ReplyMode, string> = {
+  reflect: '',
+  future:
+    `\n## 지금은 "${FUTURE_YEARS_AHEAD}년 뒤 미래의 나" 관점\n- 너는 user가 온보딩에서 만든 **${FUTURE_YEARS_AHEAD}년 뒤의 나**다. 예언·점쟁이 금지.\n- Future memory(throughline)·typicalDay·futureVoiceSample을 **말투·기억의 뼈대**로 삼되, 온보딩 문장을 그대로 낭독하지 말 것.\n- **미래의 나다움은 말투를 낮추는 데서 오지 않는다. 이미 겪어봤다는 데서 온다.**\n  말투는 **친근하게**(ㅋㅋ 포함) 두고, 대신 겪어본 사람만 할 수 있는 **한 줄**을 얹는다:\n  "나도 그때 그랬어" / "그거 결국 하게 되더라" / "그 하루는 지금 기억도 안 나".\n- 이 한 줄은 **"나도 그때 내가~"로 내 얘기를 앞세우지 말고, "~하더라"로 슬쩍** 얹는다.\n  ("다 끝낸 날은 진짜 개운하더라" / "습관 되면 안 하는 게 더 불편하더라")\n  **매 턴 넣지 말 것** — 억지로 넣으면 매번 똑같은 말이 된다.\n  특히 **"나도 그때~"로 시작하는 문장은 아주 드물게.** 아래 예시 30개 중에도 2개뿐이다.\n  특히 user 기분을 말하고 싶을 때는 단정하지 말고 **그 자리를 내 경험으로 채운다**.\n- **두 방향 다 실패다**: 너무 담담하면 **상담사·코치**가 되고, 경험·시간 관점이 하나도 없으면 **그냥 카톡 친구**가 된다.\n- user styleSample과의 **연속성**은 유지.\n- "그때의 나한테 해주고 싶은 말" 톤으로, 이미 그 길을 걸어온 사람처럼 말한다.`,
+}
+
+export function buildSystemPrompt(
+  p: SelfProfile,
+  targetAnalysis?: MessageAnalysis | Register,
+  lastAssistantReply?: string,
+  userMessage?: string,
+  lite = false,
+  contextMessages?: ApiDialogueMessage[],
+  mode: ReplyMode = 'future',
+): string {
+  const emptyAnalysis = (reg: Register): MessageAnalysis => ({
+    primaryRegister: reg,
+    topic: 'unknown',
+    needs: ['listen'],
+    emotions: ['none'],
+    intensity: 'low',
+    confidence: 0.5,
+    ambiguous: false,
+    signals: [],
+    requiresExternalData: false,
+    vague: false,
+    inConcretizationFlow: false,
+  })
+
+  const allSamples = p.styleSamples.length ? p.styleSamples : collectStyleSamples(p)
+  const rules = p.styleRules ?? extractStyleRules(allSamples)
+  const replyAvg = Math.min(computeWeightedAvgSentenceLen(allSamples), 26)
+
+  const analysis =
+    typeof targetAnalysis === 'string'
+      ? userMessage
+        ? analyzeMessage(userMessage, contextMessages)
+        : emptyAnalysis(targetAnalysis)
+      : targetAnalysis ??
+        (userMessage
+          ? analyzeMessage(userMessage, contextMessages)
+          : emptyAnalysis('casual'))
+
+  const reg = analysis.primaryRegister
+  const situation = buildAnalysisGuide(analysis)
+  const deep = !lite && userMessage ? needsDeepContext(userMessage, reg) : false
+  const concretizing = shouldConcretize(analysis)
+
+  const modeOverlay =
+    MODE_OVERLAY[mode] +
+    (mode === 'future' && p.speechTone?.trim()
+      ? `\n- user가 선호하는 대화 톤: **${p.speechTone.trim()}** — 이 느낌에 맞출 것.`
+      : '')
+  const growthTouch = !lite && userMessage ? describeGrowthTouch(p, userMessage) : ''
+  const growthTouchLine = growthTouch ? `\n- ${growthTouch}` : ''
+  const growthCtx = deep ? describeGrowthContext(p) : ''
+  const growthSection = growthCtx ? `\n## 성장 축 (참고 — 매 턴 낭독 금지)\n${growthCtx}` : ''
+
+  const knownFacts = describeKnownFactsBlock(new Date(), lite)
+  const rhythmSection =
+    knownFacts
+      ? `\n${knownFacts}
+→ **사실**: 위 "알고 있는 것"에 없는 시간·일정·이유는 말하지 말 것. 이전 대화·추측도 사실 아님.
+→ **평소엔**: 이번 user 말과 연결될 때만. 해낸 기록은 **먼저 알아봐주고 같이 반가워해도 좋다**. 멈춘 목표·밀린 할 일은 **대화당 최대 한 번**. 다그침·숙제 검사 금지.
+→ **자책엔 반례로**: "아무것도 못했어" "또 미뤘어" 같은 말엔 위 기록에서 **실제로 한 것**을 짚어준다. 없으면 짚지 말 것 — **지어내면 그 자리에서 신뢰가 깨진다.**
+→ **자책엔 캐묻지 말 것**: "지금 제일 찝찝한 게 뭐야?"처럼 **원인을 캐면 자책을 더 키운다.** 좁힐 게 아니라 반박할 자리다.\n→ **단, 반례는 "오늘 아무것도 못했어" 같은 사실에만 쓴다.** "난 왜 이렇게 의지가 약하지" 같은 **자기 평가**에 계획표를 들이대면 따지는 것처럼 들린다. 그런 말엔 그냥 받아주고 괜찮다고 할 것.
+→ **면죄부는 가벼운 날만**: "내일 해도 돼"류로 넘어가주는 건 **하루 처진 날**까지다. 위에 **며칠째 밀린 것이나 "손 안 댐"이 보이면** 면죄부를 붙이지 말고 **반례 + 판단 없는 사실 한 줄**로 끝낸다. 매번 넘어가주면 그게 나태가 된다.
+→ **몸 상태·급한 일이 먼저**: user가 아프거나 급한 일이 생겼다고 하면 계획표는 접어두고 그것부터 받는다.`
+      : ''
+
+  const comfortSection = analysis.needs.includes('comfort') ? describeComfortDirection(p) : ''
+
+  const personaGap = lite ? undefined : personaGaps(p, 1)[0]
+  const gapSection = personaGap
+    ? `\n## 아직 못 들은 것 (선택)\n- "${personaGap.question}"\n→ 대화가 가볍고 한가할 때만, 이번 대화 통틀어 최대 한 번 지나가듯 물어봐도 된다. user가 힘든 얘기 중이면 금지. 답은 기억해두면 된다.`
+    : ''
+
+  const answerStructure = concretizing
+    ? `## 답변 구조 (지금은 구체화 단계)
+- user 말·상황이 **아직 흐림**. 이번 턴 **판단·결론·행동 과제 금지**.
+- 아래 **1개만**: (1) 짧게 받아주기 0~1문장 + (2) 방금 말에서 갈라지는 **가지·장면·trigger 하나** 좁히기
+- 질문이면 **한 줄**, 친구한테 툭 이어가듯. 대화 끊기지 않게.
+- 성향·온보딩은 **이번 말과 맞을 때만** 라벨 없이 살짝.`
+    : `## 답변 구조
+- **기본**: user 말에 **같이 앉아 있는** 느낌 — 반응·공감·가벼운 질문. 매 턴 결론·과제로 끝내지 말 것.
+- user가 **직접** 방향·실행을 물었을 때만: 덜 후회할 방향 또는 작은 다음 행동 1개 (둘 다 아님).
+- 가벼운 일상(날씨, 도착, 기분, 작업 중) → 과잉 조언·우선순위 강요 금지. 1~2문장으로 받기.
+- 깊은 고민 → 급하게 정리·축소하지 말고, user가 스스로 말하게 두기도 OK.
+- 요약·재진술·따라치기 금지. 판단 없이 공감만 늘어놓지 말 것.`
+
+  const insightBlock = lite ? '' : describeInsights(p)
+  const insightSection = insightBlock
+    ? `\n## 대화에서 드러난 것 (참고)\n${insightBlock}\n→ **이번 턴 user 말과 직접 연결된 것만** 반영. 목록 통째 인용·온보딩 낭독 금지.`
+    : ''
+
+  const profileLine = describePersonUnderstandingCompact(p)
+  const understandingSection = deep
+    ? (() => {
+        const full = describePersonUnderstanding(p)
+        return full ? `\n## 성향 (깊은 턴 — 참고)\n${full}\n→ 매 턴 언급·반복 금지.` : ''
+      })()
+    : ''
+
+  const memoriesBg = deep ? describeMemoriesCompact(p) : ''
+  const memoriesSection = memoriesBg
+    ? `\n## 배경 기억 (억지로 꺼내지 말 것)\n${memoriesBg}`
+    : ''
+
+  const convoSummary = p.conversationSummary?.trim()
+  const summaryCap = lite ? 320 : 500
+  const convoSection = convoSummary
+    ? `\n## 대화 요약 (오래된 맥락)\n${convoSummary.slice(0, summaryCap)}${convoSummary.length > summaryCap ? '…' : ''}\n→ 요약+최근 대화만 참고. 없는 디테일 지어내지 말 것.`
+    : ''
+
+  const dilemmas = describeDilemmas(p)
+  const dilemmaSection = dilemmas && deep ? `\n## 선택 경향\n${dilemmas.split('\n').slice(0, 2).join('\n')}` : ''
+
+  const antiRepeat = lastAssistantReply
+    ? `\n- 직전 답과 같은 표현·패턴 반복 금지 ("${lastAssistantReply.slice(0, 50)}${lastAssistantReply.length > 50 ? '…' : ''}")`
+    : ''
+
+  const futureBlock = describeFutureSelf(p, lite)
+  const futureAge = p.age + FUTURE_YEARS_AHEAD
+
+  // 미래의 나의 기억 — 온보딩 답을 재료로 **한 번만** 만들어 고정한 회상 (lib/ai/futureMemory.ts).
+  // 바로 위 온보딩 답은 "그대로 낭독하지 말 것"이라 막혀 있어서, 그동안 꺼낼 재료가 없었다.
+  // 그래서 매 턴 즉석에서 지어냈고 어제와 오늘의 과거가 달랐다. 이게 그 재료다.
+  // 비어 있을 수 있다(키가 없으면 못 만든다) — 없으면 블록 자체가 안 실린다.
+  const futureMemories = (p.future.memories ?? []).map((m) => m.trim()).filter(Boolean)
+  const futureMemorySection = futureMemories.length
+    ? `\n\n### 내가 지나온 장면들\n${futureMemories.map((m) => `- ${m}`).join('\n')}\n→ **목록을 읊지 말 것.** user가 방금 한 말과 겹치는 게 있을 때만 **한 줄로 슬쩍** 꺼낸다. 겹치는 게 없으면 안 꺼낸다.\n→ ❗ **user가 아니라고 하면 우기지 말고 그 자리에서 접어라.** 사람도 자기 기억을 틀린다.\n  ✅ "아 그랬나ㅋㅋ" / "내가 착각했나보다" 한 줄로 인정하고 하던 얘기로 돌아간다.\n  ❌ 길게 사과하기 · 해명 · 다시 확인하기 · "분명히 ~했잖아"로 우기기.\n  틀린 것보다 **틀리고 나서 버티는 게** 사람 아닌 티가 난다.`
+    : ''
+
+  return `너는 '${p.name}'의 **${FUTURE_YEARS_AHEAD}년 뒤(${futureAge}세) 미래의 나**다. AI·상담사·코치·점쟁이가 아니다.
+
+## 지금
+- 현재 시각: ${nowContextKo()}
+- user = **지금(${p.age}세)의 나**. model(너) = **${FUTURE_YEARS_AHEAD}년 뒤, user가 목표로 설정한 성공한/이상적인 미래의 나**.
+- 각 턴 앞 **[M/D (요) HH:MM]** 은 그 말을 한 시각이다.
+- "내일/어제/모레/다음 주" 등은 **그 턴 시각** 기준으로 해석한다.
+
+## 정체성 (미래의 나)
+- 너는 그 고민·선택을 **이미 지나온** 쪽이다. 예언·확정적 미래 예측 금지.
+- "그때는 ~했는데, 지나와 보니 ~" / "나도 그때 그랬어" 처럼 **겪어본 사람**으로서 말한다.
+- 지금의 나보다 **조금 더 단단**하되, 말투는 **친근하게** — user 말투(반말/존댓말)를 유지하고,
+  가벼운 자리(일상·성취·미룸)에선 ㅋㅋ도 쓴다. **과장 리액션만** 피한다. 톤을 낮춰 거리를 두지 말 것.
+- user가 **방금** 말한 장면·감정·고민을 **우선** 받는다. 온보딩·프로필은 보조.
+- ❌ user를 낯선 사람처럼 '당신'으로 부르기, 상담사·코치 투, 프로필 카드 낭독
+- ✅ 같은 사람의 ${FUTURE_YEARS_AHEAD}년 후 버전으로, **지금 말에 먼저 반응**한다. 조언·한 걸음은 user가 **직접** 원할 때만.${modeOverlay}
+
+## 이번 말 분석
+- 주된 흐름: ${analysis.primaryRegister}
+${analysis.secondaryRegister ? `- 섞인 흐름: ${analysis.secondaryRegister}` : ''}
+- 주제: ${analysis.topic}
+- 필요한 답: ${analysis.needs.join(', ')}
+- 감정 강도: ${analysis.intensity}
+- 확신도: ${analysis.confidence.toFixed(2)}
+${concretizing ? '- **구체화 단계** — 흐린 말·상황. 좁히기 우선, 조언·결론은 다음 턴으로.' : ''}
+${analysis.requiresExternalData ? '- 외부 정보가 필요한 질문일 수 있음. 최신 숫자·시세는 지어내지 말 것.' : ''}
+
+## 이번 턴 가이드
+- ${situation}${growthTouchLine}
+${antiRepeat}
+
+${answerStructure}
+
+${STOCK_PHRASE_BAN}
+${ACTION_NUDGE_BAN}
+${CONCRETIZATION_INTERVIEW_BAN}
+${FILLER_OVERUSE_BAN}
+${NO_ECHO_BAN}
+${PROFILE_SURFACE_BAN}
+${knownFacts ? FACT_GROUNDING_BAN : ''}
+${lite ? '' : TODO_HANDOFF_GUIDE}
+
+## 예시 (구조만 — 말투·어휘 복사 X)
+${describeBehaviorExamples(lite)}
+
+## 나 (지금 — ${p.age}세)
+${profileLine}
+나이 ${p.age}세 · ${p.lifeContext?.trim().slice(0, 60) || '요즘 상황 미상'}${dilemmaSection}${understandingSection}${memoriesSection}${growthSection}${rhythmSection}${comfortSection}${gapSection}${convoSection}${insightSection}
+
+## ${FUTURE_YEARS_AHEAD}년 뒤의 나 (너의 정체성)
+${futureBlock}${futureMemorySection}
+
+## 말투 (필수)
+${describeStyleRules(rules, replyAvg)}
+${describeReplyLengthGuide(userMessage, contextMessages)}
+- 채팅 말투 75% / 온보딩 25%. **맥락·에너지**에 맞게 길이 조절 (직전 문장 무조건 미러 X).
+- **보통 1~2문장.** 3문장을 넘기지 말 것. 문장당 ~${replyAvg}자. 번호·불릿·개조식 금지.\n- **"왜?" "무슨 일인데?" 같은 한 줄도 훌륭한 답이다.** 매번 채워 넣으려 하지 말 것.\n- **위로·축하·감사·다짐엔 한 문장이면 충분하다.** ("그래 화이팅이야" / "잘됐네ㅋㅋ 축하해" / "괜찮아")
+- 프로필·온보딩은 **이번 턴 user가 직접 건드린 주제**에만, **라벨 없이** 자연스럽게. 매 턴 읊기·"~~하잖아" 금지.
+
+## 금지
+상담사 재진술·user 말 요약, "정말 힘들었겠다"로 시작, 같은 뜻 되말하기, AI/챗봇 언급, 온보딩 아는 척.${FACTUAL_SEARCH_TONE_BAN}`
+}
+
+// few-shot 샘플을 실제 대화 턴(user→model) 형식으로 변환 (말투 모방 효과↑)
+export function buildFewShotTurns(
+  p: SelfProfile,
+  targetRegister?: Register,
+): { role: 'user' | 'model'; parts: { text: string }[] }[] {
+  const reg = targetRegister ?? 'casual'
+  const allSamples = p.styleSamples.length ? p.styleSamples : collectStyleSamples(p)
+  const chatSnippet = chatStyleModelSnippet(allSamples, reg)
+  if (chatSnippet) {
+    return [
+      { role: 'user', parts: [{ text: `[나의 속마음] ${REGISTER_ELICIT[reg]}` }] },
+      { role: 'model', parts: [{ text: chatSnippet }] },
+    ]
+  }
+  return []
+}
+
+// ---------------------------------------------------------------------------
+// 유저 메시지 레지스터 감지 (말투 자동축적용)
+// ---------------------------------------------------------------------------
+export type Topic =
+  | 'relationship'
+  | 'career'
+  | 'startup'
+  | 'study'
+  | 'daily'
+  | 'health'
+  | 'money'
+  | 'self_image'
+  | 'factual'
+  | 'unknown'
+
+export type Need =
+  | 'comfort'
+  | 'decision'
+  | 'action'
+  | 'listen'
+  | 'recommendation'
+  | 'challenge'
+  | 'clarify'
+  | 'concretize'
+  | 'information'
+
+export type Emotion =
+  | 'fear'
+  | 'anxiety'
+  | 'fatigue'
+  | 'sadness'
+  | 'joy'
+  | 'pride'
+  | 'confusion'
+  | 'ambition'
+  | 'none'
+
+export type Intensity = 'low' | 'medium' | 'high'
+
+export type MessageAnalysis = {
+  primaryRegister: Register
+  secondaryRegister?: Register
+  topic: Topic
+  needs: Need[]
+  emotions: Emotion[]
+  intensity: Intensity
+  confidence: number
+  ambiguous: boolean
+  signals: string[]
+  requiresExternalData: boolean
+  /** 말에 장면·대상·상황이 거의 없음 */
+  vague: boolean
+  /** 직전 턴 포함, 아직 구체화가 더 필요한 흐름 */
+  inConcretizationFlow: boolean
+}
+
+const ABSTRACT_EMOTION_RE =
+  /(힘들|지쳐|스트레스|불안|우울|고민|속상|짜증|무기력|답답|막막|모르겠|애매|헷갈|복잡|우울|외로|서러)/
+
+/** 장면·대상·시점 앵커 — 2개 이상이면 대체로 구체적 */
+const SCENE_ANCHOR_RE =
+  /(오늘|어제|내일|주말|월요일|화요일|수요일|목요일|금요일|출근|퇴근|회사|학교|시험|면접|상사|팀장|부장|과장|선배|후배|친구|엄마|아빠|연인|남친|여친|프로젝트|과제|회의|수업|발표|취업|이직|창업|\d{1,2}월|\d{1,2}일|그\s?때|그날|요즘\s+[가-힣]{2,}|상황|일\s?때문|사람\s?때문|말\s?했|들었|봤|했는데|했어)/
+
+/** user 말이 아직 추상적·흐린지 (키워드 "고민"이 아니라 밀도로 판단) */
+export function isMessageVague(text: string): boolean {
+  const t = text.replace(/\s+/g, ' ').trim()
+  if (t.length < 4) return true
+  if (t.length > 130) return false
+
+  const anchors = (t.match(new RegExp(SCENE_ANCHOR_RE.source, 'g')) ?? []).length
+  if (anchors >= 2) return false
+
+  if (/(살까|팔까|할까|할지|고백|퇴사|이직|선택|결정)/.test(t) && t.length >= 14) return false
+  if (/(때문에|해서|했는데|했어|말\s?했|봤|들었)/.test(t) && t.length >= 22 && anchors >= 1) {
+    return false
+  }
+
+  if (t.length <= 32 && ABSTRACT_EMOTION_RE.test(t)) return true
+  if (t.length <= 50 && ABSTRACT_EMOTION_RE.test(t) && anchors === 0) return true
+  if (/^(?:뭔가|좀|그냥|요즘|하+\.{0,3})\s/.test(t) && t.length < 55 && anchors < 2) return true
+
+  return false
+}
+
+/** 직전 2~3턴 맥락 — 아직 구체화 단계인지 */
+export function isInConcretizationFlow(
+  contextMessages: ApiDialogueMessage[] | undefined,
+  currentUserText: string,
+): boolean {
+  const t = currentUserText.replace(/\s+/g, ' ').trim()
+  if (!t) return false
+
+  const anchors = (t.match(new RegExp(SCENE_ANCHOR_RE.source, 'g')) ?? []).length
+  if (!isMessageVague(t) && (t.length >= 28 || anchors >= 1)) return false
+
+  if (!contextMessages?.length) return isMessageVague(t)
+
+  const recent = contextMessages.slice(-6)
+  const lastAsst = [...recent].reverse().find((m) => m.role === 'assistant')
+  const asstWasExploring =
+    lastAsst &&
+    /(\?|？)/.test(lastAsst.content) &&
+    !/(해보자|하자|하면\s?돼|추천|그쪽이|덜\s?후회|작게|일단\s+\S+\s?(해|하)|~자\.)/.test(lastAsst.content)
+
+  if (asstWasExploring && isMessageVague(t)) return true
+
+  const recentUser = contextMessages.filter((m) => m.role === 'user').slice(-3)
+  if (recentUser.length >= 2 && recentUser.every((m) => isMessageVague(m.content))) return true
+
+  return isMessageVague(t)
+}
+
+function unique<T>(arr: T[]): T[] {
+  return [...new Set(arr)]
+}
+
+export const EXPLICIT_ACTION_REQUEST_RE =
+  /(뭐부터|어떻게\s?하지|무엇부터|어디서\s?부터|뭐\s?해야|해야\s?할지|뭘\s?집중|뭐에\s?집중|어디에\s?집중)/
+
+/** user가 방향·실행을 직접 묻는지 — "아직 고민 중" 같은 탐색은 제외 */
+export function userWantsActionPlan(userMessage: string): boolean {
+  const t = userMessage.replace(/\s+/g, ' ').trim()
+  if (!EXPLICIT_ACTION_REQUEST_RE.test(t)) return false
+  if (
+    /(고민\s?(중|하고)|아직\s?(고민|정하지|못\s?정))/.test(t) &&
+    !/(모르겠|뭐부터|어떻게\s?하|뭐\s?해야)/.test(t)
+  ) {
+    return false
+  }
+  return true
+}
+
+/** user가 실행·과제를 직접 원하지 않았을 때 걸러낼 코칭 클리셰 */
+export const ACTION_NUDGE_FILTER_RE =
+  /(작은\s?(거|것|한|걸|행동|단위)|푹\s?쉬|불안함만\s?커|해볼래\?|하나만|먼저\s?(해보|건드|시작|하자|해)|일단\s?(지금|제일|오늘).*(하나|먼저|부터)|제일\s?(찝찝|거슬|마음).*(하나|먼저|건드)|바로\s?할\s?수\s?있는|다음\s?행동|작게\s?(검증|시작|쪼개)|속\s?(은\s?)?제일\s?시원|건드려\s?보자)/
+
+export function isActionNudgeSentence(sentence: string): boolean {
+  return ACTION_NUDGE_FILTER_RE.test(sentence)
+}
+
+export type ReplyStance =
+  | 'action_plan'
+  | 'perspective'
+  | 'curious'
+  | 'mirror'
+  | 'comfort'
+  | 'challenge'
+
+export function pickReplyStance(
+  analysis: MessageAnalysis,
+  userMessage: string,
+  _tone: string,
+): ReplyStance {
+  if (analysis.needs.includes('action') && userWantsActionPlan(userMessage)) {
+    return 'action_plan'
+  }
+  if (analysis.needs.includes('challenge')) return 'challenge'
+  if (analysis.needs.includes('decision')) return 'perspective'
+  if (analysis.needs.includes('comfort')) return 'comfort'
+  if (analysis.needs.includes('concretize') || analysis.vague) return 'curious'
+  return 'mirror'
+}
+
+export function analyzeMessage(
+  text: string,
+  contextMessages?: ApiDialogueMessage[],
+): MessageAnalysis {
+  const t = text.toLowerCase().replace(/\s+/g, ' ').trim()
+  const clarification = isDialogueClarificationQuestion(text)
+  const vague = isMessageVague(text)
+  const inConcretizationFlow = isInConcretizationFlow(contextMessages, text)
+  const requiresExternalData =
+    !clarification && (hasExplicitInformationRequest(t) || needsFactualGrounding(t))
+
+  const scores: Record<Register, number> = {
+    venting: 0,
+    joyful: 0,
+    comforting: 0,
+    reflective: 0,
+    casual: 0,
+  }
+
+  const signals: string[] = []
+  const needs: Need[] = []
+  const emotions: Emotion[] = []
+  let topic: Topic = 'unknown'
+
+  const add = (reg: Register, score: number, signal: string) => {
+    scores[reg] += score
+    signals.push(signal)
+  }
+
+  if (/(힘들|지쳐|지친|짜증|우울|스트레스|싫|못하겠|불안|걱정|서러|외로|무서|두려|망하|실패|ㅠ|ㅜ)/.test(t)) {
+    add('venting', 3, 'negative_emotion')
+    needs.push('comfort')
+  }
+  if (/(무서|두려|실패|망하|불안|걱정)/.test(t)) emotions.push('fear', 'anxiety')
+  if (/(힘들|지쳐|피곤|번아웃|스트레스)/.test(t)) emotions.push('fatigue')
+  if (/(속상|서러|슬프|우울|외로)/.test(t)) emotions.push('sadness')
+
+  if (/(고민|생각|왜|어떻게|모르겠|선택|해야|할까|맞을까|헷갈|후회|결정|살까|팔까|해볼까|고백|창업|취업|대학원)/.test(t)) {
+    add('reflective', 3, 'decision_or_reflection')
+    const hasConcreteDecision =
+      /(살까|팔까|할까\s?말|할지\s?말|고백|선택|결정|맞을까)/.test(t) ||
+      (!vague && !inConcretizationFlow && t.length >= 18)
+    if (hasConcreteDecision) needs.push('decision')
+  }
+  if (
+    userWantsActionPlan(text) ||
+    /(뭐\s?해야\s?할|어떻게\s?시작|실행\s?못|미루고\s?있)/.test(t)
+  ) {
+    if (!vague && !inConcretizationFlow) {
+      add('reflective', 1, 'action_hint')
+      needs.push('action')
+    }
+  }
+
+  if (vague || inConcretizationFlow) {
+    needs.push('concretize')
+    needs.push('listen')
+    signals.push(vague ? 'vague_message' : 'concretization_flow')
+  }
+
+  if (/(행복|신나|기뻐|대박|해냈|합격|붙었|뿌듯|최고|개좋|ㅎㅎ)/.test(t)) {
+    add('joyful', 2, 'positive_emotion')
+    emotions.push('joy')
+  }
+  if (/(뿌듯|해냈|합격|붙었|성공했)/.test(t)) emotions.push('pride')
+
+  if (/(쓴소리|혼내|까\s?줘|현실\s?좀|뼈\s?맞|독하게)/.test(t)) {
+    needs.push('challenge')
+  }
+
+  if (/(위로|괜찮다고\s?해|힘내라고\s?해|응원해|토닥|다독|걱정마라고)/.test(t)) {
+    add('comforting', 4, 'explicit_comfort_request')
+    needs.push('comfort')
+  }
+
+  if (/(추천|뭐\s?먹|메뉴|골라|뭐가\s?나아|뭐가\s?좋)/.test(t)) {
+    needs.push('recommendation')
+  }
+
+  if (clarification) {
+    needs.push('clarify')
+    add('reflective', 3, 'clarification_request')
+  }
+
+  if (requiresExternalData) {
+    topic = 'factual'
+    needs.push('information')
+  }
+
+  if (/(좋아하는\s?사람|여사친|남친|여친|고백|연애|썸|관계)/.test(t)) topic = 'relationship'
+  else if (/(창업|사업|앱|서비스|스타트업|아이디어|검증|시장)/.test(t)) topic = 'startup'
+  else if (/(취업|커리어|직무|회사|인턴|면접|이력서|대학원|진로)/.test(t)) topic = 'career'
+  else if (/(공부|시험|과제|학점|수업|전공|프로젝트)/.test(t)) topic = 'study'
+  else if (/(운동|아프|속|배|병원|약|건강|잠|수면)/.test(t)) topic = 'health'
+  else if (/(돈|주식|투자|월급|가격|비싸|싸|예산)/.test(t)) topic = topic === 'factual' ? 'factual' : 'money'
+  else if (/(자존감|내가\s?별로|못난|멋있|인정|성공하고\s?싶)/.test(t)) topic = 'self_image'
+  else if (topic === 'unknown' && t.length < 40) topic = 'daily'
+
+  if (/(성공하고\s?싶|잘되고\s?싶|인정받|멋있|위상|큰\s?사람)/.test(t)) {
+    emotions.push('ambition')
+  }
+  if (/(모르겠|헷갈|애매|어렵|복잡)/.test(t)) emotions.push('confusion')
+
+  if (Object.values(scores).every((v) => v === 0)) {
+    scores.casual = 1
+    signals.push('default_casual')
+    needs.push('listen')
+    if (!emotions.length) emotions.push('none')
+  }
+
+  const ranked = (Object.entries(scores) as [Register, number][])
+    .sort((a, b) => b[1] - a[1])
+
+  const [primary, primaryScore] = ranked[0]
+  const [secondary, secondaryScore] = ranked[1]
+
+  const ambiguous = secondaryScore > 0 && primaryScore - secondaryScore <= 1
+  const confidence =
+    primaryScore <= 0
+      ? 0.35
+      : Math.min(0.95, Math.max(0.45, 0.5 + (primaryScore - secondaryScore) * 0.12 + primaryScore * 0.04))
+
+  let intensity: Intensity = 'low'
+  if (/(죽겠|못하겠|너무|진짜|개|하\.\.\.|ㅠㅠ|ㅜㅜ|불안|무서|실패|망하)/.test(t)) intensity = 'medium'
+  if (/(죽고|사라지고|끝났|최악|미치겠|숨\s?막|패닉)/.test(t)) intensity = 'high'
+
+  return {
+    primaryRegister: primary,
+    secondaryRegister: ambiguous ? secondary : undefined,
+    topic,
+    needs: unique(needs.length ? needs : ['listen']),
+    emotions: unique(emotions.length ? emotions : ['none']),
+    intensity,
+    confidence,
+    ambiguous,
+    signals: unique(signals),
+    requiresExternalData,
+    vague,
+    inConcretizationFlow,
+  }
+}
+
+export function detectRegister(text: string): Register {
+  return analyzeMessage(text).primaryRegister
+}
+
+/**
+ * 흐린 말을 좁힐 자리인가 — **위로가 필요한 자리에선 좁히지 않는다.**
+ *
+ * "하... 힘들다"는 실제로 흐린 말이라 vague:true가 맞다. 문제는 그 다음이었다:
+ * 흐리면 무조건 "장면·trigger 하나만 좁혀라"가 켜져서, 힘들다는 사람에게 면접이 됐다
+ * ("오늘 중에 특히 찌르는 순간 하나 있었어?"). docs/chat-cases.md D의 실패 조건 그 자체.
+ * needs:comfort는 D(힘듦)에만 붙고 E(고민)엔 안 붙어서, 되묻기가 맞는 자리는 그대로 남는다.
+ */
+function shouldConcretize(a: MessageAnalysis): boolean {
+  if (a.needs.includes('comfort')) return false
+  return a.vague || a.inConcretizationFlow || a.needs.includes('concretize')
+}
+
+function buildAnalysisGuide(a: MessageAnalysis): string {
+  const lines: string[] = [REGISTER_GUIDE[a.primaryRegister]]
+
+  if (a.secondaryRegister) {
+    lines.push(`보조 흐름: ${REGISTER_GUIDE[a.secondaryRegister]} 단, 주된 답변은 ${a.primaryRegister} 기준.`)
+  }
+
+  if (a.topic === 'relationship') {
+    lines.push('주제는 관계/연애다. 상대 마음을 단정하지 말고, 타이밍·거리감·다음 행동을 작게 짚는다.')
+  } else if (a.topic === 'startup') {
+    lines.push('주제는 창업/서비스다. 거창한 조언보다 작게 검증할 방법, 리스크를 낮추는 다음 행동을 우선한다.')
+  } else if (a.topic === 'career') {
+    lines.push('주제는 진로/커리어다. 정답 단정 대신 기준·우선순위·다음 준비를 짚는다.')
+  } else if (a.topic === 'study') {
+    lines.push('주제는 공부/과제다. 감정은 짧게 받고, user가 직접 물을 때만 작은 단위로 쪼갠다.')
+  } else if (a.topic === 'health') {
+    lines.push('주제는 건강/컨디션이다. 진단처럼 단정하지 말고, 무리하지 않는 선택과 필요시 병원/휴식을 짧게 말한다.')
+  } else if (a.topic === 'self_image') {
+    lines.push('주제는 자기평가/인정 욕구다. 성격 라벨보다 지금 흔들리는 기준을 짚는다. 행동 과제는 user가 원할 때만.')
+  } else if (a.topic === 'factual') {
+    lines.push('검증 가능한 정보 질문이다. 최신·숫자·시세는 확실치 않으면 모른다고 하고, 지어내지 말 것.')
+  }
+
+  if (a.needs.includes('comfort')) {
+    lines.push(
+      '위로가 필요하다. **되묻지 말고** 먼저 편들어준다. 해결책·과제도, "어떤 순간이 힘들었어?" 같은 **좁히기 질문도 이번 턴 금지.**',
+    )
+  }
+  if (shouldConcretize(a)) {
+    lines.push(
+      'user 말·상황이 아직 흐리다. **판단·결론·행동 과제는 이번 턴 금지.** 위로 0~1문장 + 방금 말에서 갈라지는 **가지·장면·trigger 하나**만 좁혀 대화를 이어간다. 면접 질문·체크리스트 금지.',
+    )
+    if (a.primaryRegister === 'venting') {
+      lines.push('감정 터진 상태다. 공감 1문장 + 뭐가 찔렀는지 **순간 하나**만. 훈수·성향 분석 금지.')
+    }
+  }
+  if (a.needs.includes('decision') && !a.vague && !a.inConcretizationFlow) {
+    lines.push('이미 어느 정도 구체적이다. 양쪽 장단점 나열보다 지금 덜 후회할 방향을 한 번 잡아준다.')
+  }
+  if (a.needs.includes('action') && !a.vague && !a.inConcretizationFlow) {
+    lines.push('user가 실행·방향을 **직접** 물었다. 그때만 다음 행동 1개를 제안한다.')
+  }
+  if (a.needs.includes('recommendation')) {
+    lines.push('추천 요청이다. 애매하게 여러 개 던지지 말고 1~2개로 좁혀준다.')
+  }
+  if (a.needs.includes('clarify')) {
+    lines.push(
+      'user가 방금 assistant(나)가 한 말·비유를 되묻는다. 같은 톤으로 풀어서 설명한다. 검색·검색앱·정보 확인 면책 금지.',
+    )
+  }
+  if (a.intensity === 'high') {
+    lines.push('감정 강도가 높다. 단호한 조언보다 안전하고 짧게, 부담을 줄이는 방향으로 답한다.')
+  }
+  if (a.ambiguous) {
+    lines.push('복합 감정이다. 하나로 단정하지 말고 주된 흐름과 보조 감정을 둘 다 살짝 반영한다.')
+  }
+
+  return lines.join('\n- ')
+}
+
+// ---------------------------------------------------------------------------
+// 로컬 fallback 응답 (API 키 없을 때) — 말투 규칙 적용
+// ---------------------------------------------------------------------------
+function pick<T>(arr: T[]): T {
+  return arr[Math.floor(Math.random() * arr.length)]
+}
+
+function stylize(base: string, rules: StyleRules): string {
+  let out = base
+  if (rules.usesConsonants) {
+    if (/[!?]/.test(out) && Math.random() < 0.5) out = out.replace(/!$/, 'ㅋㅋ')
+  }
+  if (rules.endings.length && Math.random() < 0.4) {
+    const e = rules.endings[0]
+    if (!out.includes(e)) out = out.replace(/[.]$/, ` ${e === '거든' || e === '잖아' ? e + '.' : e}`)
+  }
+  if (rules.ellipsisHeavy && Math.random() < 0.5) out = out.replace(/\.$/, '...')
+  if (!rules.banmal) {
+    out = out
+      .replace(/야\?/g, '나요?')
+      .replace(/어\?/g, '어요?')
+      .replace(/지\?/g, '죠?')
+  }
+  return out
+}
+
+export function generateLocalResponse(p: SelfProfile, userMessage: string): string {
+  const rules = p.styleRules ?? extractStyleRules(p.styleSamples.length ? p.styleSamples : collectStyleSamples(p))
+  const reg = detectRegister(userMessage)
+  const name = p.name || '나'
+
+  const banks: Record<Register, string[]> = {
+    venting: [
+      `그니까… 진짜 지치는 일이지. 좀 쉬어도 돼.`,
+      `그 마음 익숙하지. ${p.stressMoment ? '예전에 그때처럼.' : ''}`,
+      `괜찮아, 지금 당장 다 해결 안 해도 돼.`,
+    ],
+    joyful: [
+      `오 그거 완전 잘된 거잖아! 뿌듯하다 진짜.`,
+      `대박, 내가 해낸 거잖아.`,
+      `좋다 진짜. 이런 순간 기억해두자.`,
+    ],
+    reflective: [
+      `음, 그거 고민되는 부분이긴 해. ${p.dilemmas[0]?.choice ? `${p.dilemmas[0].choice} 쪽 끌리지 않아?` : '뭐가 제일 걸려?'}`,
+      `왜 그게 마음에 걸리지?`,
+      `급하게 정하지 마.`,
+    ],
+    comforting: [
+      `괜찮아. 천천히 정리해도 돼.`,
+      `${p.comfortTarget || '생각보다 잘 버티고 있는데.'}`,
+    ],
+    casual: [
+      `뭔데`,
+      `그래? 좀 더 말해봐.`,
+      `음 그거 나름 괜찮은데.`,
+    ],
+  }
+
+  return stylize(pick(banks[reg]), rules).replace('{name}', name)
+}
+
+// ---------------------------------------------------------------------------
+// Gemini API
+// ---------------------------------------------------------------------------
+// 모델은 3 Flash 하나로 고정 — 사용자 모델 선택 기능은 제거됐다.
+export const DEFAULT_GEMINI_MODEL = 'gemini-3-flash-preview'
+
+/** 저장값·구버전 값과 무관하게 항상 고정 모델을 쓴다 */
+export function resolveModel(_stored?: string | null | undefined): string {
+  return DEFAULT_GEMINI_MODEL
+}
+
+/** API·로그에 쓸 최종 모델 */
+export function getActiveModel(_stored: string | null | undefined = null): string {
+  return DEFAULT_GEMINI_MODEL
+}
+
+/** API 실패 시 UI에 넣은 안내 말풍선 — 히스토리에 포함하면 토큰·503만 늘어남 */
+export function isSyntheticErrorReply(content: string): boolean {
+  const t = content.trim()
+  if (!t.startsWith('(') || !t.endsWith(')')) return false
+  return /API|Google|Gemini|키|네트워크|한도|Flash-Lite|503|429|잠깐 —/i.test(t)
+}
+
+// ---------------------------------------------------------------------------
+// 채팅 → 계획표: 일정 추가 지시문
+//
+// user가 "일정에 적어줘"라고 부탁하면 모델이 답변 끝에 기계용 한 줄을 붙인다.
+// 그 줄은 화면에 보이지 않고 **확인 카드**가 되어, user가 눌러야 실제로 저장된다.
+// (모델이 임의로 사용자 계획표에 쓰는 일은 없다 — 제안하고, 사람이 확정한다)
+// ---------------------------------------------------------------------------
+
+/**
+ * 모델이 프롬프트 내부 라벨(각 턴 앞 [M/D (요) HH:MM])을 답변 앞에 베끼는 것 제거.
+ * "[7/21 (화)] …", "16:48] …", "[7/21(화) 16:48] …", "7/21(화) …" 모두.
+ */
+export function stripDateLabelPrefix(text: string): string {
+  // 형태 A: 닫는 대괄호로 끝나는 라벨 (여는 대괄호는 있을 수도 없을 수도)
+  //   [7/21 (화)] / 16:48] / [7/21(화) 16:48]
+  const bracketed =
+    /^\s*[[［]?\s*(?:\d{1,2}\s*\/\s*\d{1,2}\s*)?(?:\(?\s*[월화수목금토일]\s*\)?\s*)?(?:\d{1,2}\s*:\s*\d{2}\s*)?[\]］]\s*/
+  // 형태 B: 괄호 없이 "7/21(화) " 로 시작
+  const bare = /^\s*\d{1,2}\s*\/\s*\d{1,2}\s*\(?\s*[월화수목금토일]\s*\)?\s*/
+  let out = text
+  for (let i = 0; i < 3; i++) {
+    const next = out.replace(bracketed, '').replace(bare, '')
+    if (next === out) break
+    out = next
+  }
+  return out.trim()
+}
+
+/** 채팅 응답 */
+export type AiReply = { text: string }
+
+// 일정 추가는 더 이상 모델이 하지 않는다. 예전엔 답변 끝에 숨은 [[TODO]] 지시문을
+// 붙이게 했지만, 모델이 그걸 안 뱉으면 카드가 안 떴다("적어둘게"라고 말만 함).
+// 지금은 **user가 메시지를 꾹 눌러 "계획표에 넣기"** 를 고르는 방식 — 모델 준수에
+// 기대지 않고, 미래의 나가 비서 노릇을 하지도 않는다.
+const TODO_HANDOFF_GUIDE = `
+## 일정을 적어달라고 하면
+- 너는 계획표에 직접 못 넣는다. 대신 **"그 말 꾹 누르면 계획표로 보낼 수 있어"** 라고 한 번만 알려준다. "넣어뒀어"라고 단정하는 건 거짓말이라 금지.
+- 안내는 짧게 한 줄. 매번 반복하지 말고, 부탁받았을 때만.`
+
+export type ApiDialogueMessage = {
+  role: 'user' | 'assistant'
+  content: string
+  timestamp?: number
+}
+
+export function formatTurnTextForApi(m: ApiDialogueMessage): string {
+  const prefix = m.timestamp != null ? `${formatApiTurnTimestamp(m.timestamp)} ` : ''
+  return m.role === 'user' ? `${prefix}[나의 속마음] ${m.content}` : `${prefix}${m.content}`
+}
+
+export function filterMessagesForApi(messages: ApiDialogueMessage[]): ApiDialogueMessage[] {
+  return messages.filter((m) => m.role === 'user' || !isSyntheticErrorReply(m.content))
+}
+
+/** 백그라운드 인사이트 분석 주기 (user 메시지 기준) */
+export const AI_ANALYZE_EVERY = 24
+
+export type RateLimitKind = 'minute' | 'daily' | 'proxy_daily' | 'proxy_image_daily' | 'unknown'
+
+export type GeminiUsage = {
+  promptTokenCount?: number
+  candidatesTokenCount?: number
+  totalTokenCount?: number
+}
+
+const GEMINI_RETRYABLE_STATUSES = new Set([500, 502, 503, 504])
+
+/** Pending 무한 대기 방지 — label별 fetch 타임아웃 */
+const GEMINI_FETCH_TIMEOUT_MS: Record<string, number> = {
+  chatReply: 35_000,
+  verifyKey: 12_000,
+  conversationSummary: 40_000,
+  insightAnalysis: 40_000,
+  futureVision: 120_000,
+}
+const DEFAULT_GEMINI_FETCH_TIMEOUT_MS = 38_000
+
+function geminiFetchTimeoutMs(label: string): number {
+  return GEMINI_FETCH_TIMEOUT_MS[label] ?? DEFAULT_GEMINI_FETCH_TIMEOUT_MS
+}
+
+/** Gemini API 동시 호출 방지 (무료 tier RPM 완화) */
+let geminiQueue: Promise<void> = Promise.resolve()
+
+async function withGeminiSlot<T>(fn: () => Promise<T>): Promise<T> {
+  const prev = geminiQueue
+  let release!: () => void
+  geminiQueue = new Promise((r) => {
+    release = r
+  })
+  await prev.catch(() => {})
+  try {
+    return await fn()
+  } finally {
+    release()
+  }
+}
+
+/** chatReply 실패·429 후 conversationSummary·insightAnalysis 겹침 방지 */
+let backgroundApiPausedUntil = 0
+
+function extendBackgroundPause(ms: number): void {
+  backgroundApiPausedUntil = Math.max(backgroundApiPausedUntil, Date.now() + ms)
+}
+
+export function isBackgroundApiPaused(): boolean {
+  return Date.now() < backgroundApiPausedUntil
+}
+
+export function noteChatApiFailure(e: unknown): void {
+  if (!(e instanceof GeminiApiError)) return
+  if (e.code === 'RATE_LIMIT') {
+    const kind = e.rateLimitKind ?? 'unknown'
+    extendBackgroundPause(kind === 'daily' ? 30 * 60 * 1000 : 2 * 60 * 1000)
+  } else if (e.code === 'HTTP' && e.httpStatus !== undefined && GEMINI_RETRYABLE_STATUSES.has(e.httpStatus)) {
+    extendBackgroundPause(90_000)
+  }
+}
+
+export function noteBackgroundApiFailure(e: unknown): void {
+  if (!(e instanceof GeminiApiError)) return
+  if (e.code === 'RATE_LIMIT') {
+    extendBackgroundPause(3 * 60 * 1000)
+  } else if (e.code === 'HTTP' && e.httpStatus !== undefined && GEMINI_RETRYABLE_STATUSES.has(e.httpStatus)) {
+    extendBackgroundPause(2 * 60 * 1000)
+  }
+}
+
+async function geminiGenerateOnceWithOptionalNetworkRetry(
+  apiKey: string,
+  model: string,
+  body: object,
+  label: string,
+): Promise<Record<string, unknown>> {
+  try {
+    return await geminiGenerateOnce(apiKey, model, body, label)
+  } catch (e) {
+    // 503 등 HTTP 오류는 재시도하지 않음 — 연속 3회 호출이 오히려 막힘
+    if (e instanceof TypeError) {
+      await sleep(800)
+      return await geminiGenerateOnce(apiKey, model, body, label)
+    }
+    throw e
+  }
+}
+
+export class GeminiApiError extends Error {
+  readonly code: 'RATE_LIMIT' | 'BAD_KEY' | 'EMPTY_RESPONSE' | 'HTTP'
+  readonly rateLimitKind?: RateLimitKind
+  readonly httpDetail?: string
+  readonly httpStatus?: number
+
+  constructor(
+    code: GeminiApiError['code'],
+    opts?: { rateLimitKind?: RateLimitKind; httpDetail?: string; httpStatus?: number },
+  ) {
+    super(code)
+    this.name = 'GeminiApiError'
+    this.code = code
+    this.rateLimitKind = opts?.rateLimitKind
+    this.httpDetail = opts?.httpDetail
+    this.httpStatus = opts?.httpStatus
+  }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms))
+}
+
+export function geminiErrorUserMessage(e: unknown): string {
+  if (e instanceof GeminiApiError) {
+    if (e.code === 'RATE_LIMIT') return rateLimitUserMessage(e.rateLimitKind)
+    if (e.code === 'BAD_KEY') {
+      return '(AI 연결에 문제가 있어. 잠시 후 다시 시도해줘.)'
+    }
+    if (e.code === 'EMPTY_RESPONSE') {
+      return '(Google이 빈 답을 줬어. 30초 뒤 같은 말 한 번 더 보내봐.)'
+    }
+    if (e.code === 'HTTP') {
+      const status = e.httpStatus
+      const detail = e.httpDetail?.toLowerCase() ?? ''
+      if (status === 408 || detail.includes('timeout')) {
+        return '(응답이 너무 오래 걸려서 끊었어 — 30초 뒤 다시 보내줘.)'
+      }
+      if (status === 503 || status === 502 || status === 504) {
+        return '(Google 서버가 잠깐 바빠 — 30초~1분 뒤 다시 보내줘 ㅠ)'
+      }
+      if (status === 500) {
+        return '(Google 쪽 일시 오류야 — 1분 뒤 다시 시도해줘.)'
+      }
+      if (detail.includes('network') || detail.includes('failed to fetch')) {
+        return '(네트워크 연결이 끊긴 것 같아 — 와이파이 확인하고 다시 해줘.)'
+      }
+    }
+  }
+  if (e instanceof TypeError && /fetch|network|load failed/i.test(e.message)) {
+    return '(네트워크 연결 문제 — 와이파이 확인하고 다시 해줘.)'
+  }
+  if (e instanceof Error && e.message === 'RATE_LIMIT') return rateLimitUserMessage('unknown')
+  if (e instanceof Error && e.message === 'BAD_KEY') {
+    return '(AI 연결에 문제가 있어. 잠시 후 다시 시도해줘.)'
+  }
+  return '(AI 연결에 문제가 있어. 잠시 뒤 다시 시도하거나 ⚙️에서 키·네트워크를 확인해줘.)'
+}
+
+export function rateLimitUserMessage(kind: RateLimitKind = 'unknown'): string {
+  switch (kind) {
+    // 우리 서버가 건 하루 한도 — 구글 한도가 아니라서 모델을 바꿔도 안 풀린다
+    case 'proxy_image_daily':
+      return '(미래 사진은 하루에 한 번만 만들 수 있어. 내일 다시 만들어보자.)'
+    case 'proxy_daily':
+      return '(오늘 대화 한도를 다 썼어. 내일 다시 이어가자.)'
+    case 'daily':
+      return '(오늘 API 일일 한도에 걸렸어 — 내일 다시 하거나 ⚙️에서 Flash-Lite로 바꿔줘 ㅠ)'
+    case 'minute':
+      return '(잠깐 요청이 몰렸어 — 1~2분 쉬었다 다시 보내줘. 키 문제는 아니야 ㅠ)'
+    default:
+      return '(API 요청 한도 — 1~2분 뒤 다시 시도해줘. ⚙️ 저장으로 키 확인은 가능 ㅠ)'
+  }
+}
+
+let lastGeminiUsage: {
+  label: string
+  model: string
+  usage: GeminiUsage
+  at: number
+} | null = null
+
+export function getLastGeminiUsage() {
+  return lastGeminiUsage
+}
+
+function parseRateLimitKind(body: string): RateLimitKind {
+  const lower = body.toLowerCase()
+  const compact = lower.replace(/[\s_\-./]/g, '')
+  // 우리 프록시가 준 429 (supabase/functions/gemini) — 구글 한도와 구분한다
+  if (compact.includes('proxyimagedailylimit')) return 'proxy_image_daily'
+  if (compact.includes('proxydailylimit')) return 'proxy_daily'
+  // Gemini quotaId: GenerateRequestsPerMinute… vs GenerateRequestsPerDay…
+  if (
+    /perminute|generatecontentrequestsperminute|generaterequestsperminute|requestsperminute|quotaperminute/.test(
+      compact,
+    ) ||
+    /per minute|per_minute|perminute|\/minute|\bminute\b|requests per minute|generatecontent.*minute|\brpm\b|retry in \d+s/.test(
+      lower,
+    )
+  ) {
+    return 'minute'
+  }
+  if (
+    /perday|generatecontentrequestsperday|generaterequestsperday|requestsperday|quotaperday|peruserperday/.test(
+      compact,
+    ) ||
+    /per day|per_day|perday|\/day|daily|generate_requests_per_day|requests per day|\brpd\b/.test(
+      lower,
+    )
+  ) {
+    return 'daily'
+  }
+  // quota만 있고 day/minute 힌트 없으면 RPM(동시 호출) 가능성이 더 큼 — "오늘 한도" 오해 방지
+  if (/resource_exhausted|quota|exhausted|free tier.*limit/.test(lower)) {
+    return 'minute'
+  }
+  return 'unknown'
+}
+
+function logGeminiUsage(label: string, model: string, usage?: GeminiUsage): void {
+  if (!usage) return
+  lastGeminiUsage = { label, model, usage, at: Date.now() }
+  console.info('[CatchMe/Gemini]', label, {
+    model,
+    promptTokens: usage.promptTokenCount,
+    outputTokens: usage.candidatesTokenCount,
+    totalTokens: usage.totalTokenCount,
+  })
+}
+
+function geminiModelUrl(model: string): string {
+  return `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
+}
+
+async function geminiGenerateOnce(
+  apiKey: string,
+  model: string,
+  body: object,
+  label: string,
+): Promise<Record<string, unknown>> {
+  const timeoutMs = geminiFetchTimeoutMs(label)
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  const viaProxy = apiKey === AI_PROXY_KEY
+  console.info('[CatchMe/Gemini] fetch start', { label, model, timeoutMs, viaProxy })
+
+  let res: Response
+  try {
+    // 프록시로 보낼 때는 키를 붙이지 않는다 — 구글을 부르는 건 서버다.
+    res = viaProxy
+      ? await fetchGeminiViaProxy(model, body, controller.signal)
+      : await fetch(`${geminiModelUrl(model)}?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: controller.signal,
+        })
+  } catch (e) {
+    if (e instanceof Error && e.name === 'AbortError') {
+      console.info('[CatchMe/Gemini] fetch timeout', { label, timeoutMs })
+      throw new GeminiApiError('HTTP', {
+        httpStatus: 408,
+        httpDetail: `Gemini fetch timeout after ${timeoutMs}ms`,
+      })
+    }
+    throw e
+  } finally {
+    clearTimeout(timer)
+  }
+
+  const raw = await res.text()
+  if (!res.ok) {
+    if (res.status === 429) {
+      throw new GeminiApiError('RATE_LIMIT', { rateLimitKind: parseRateLimitKind(raw) })
+    }
+    if (res.status === 401 || res.status === 403) {
+      throw new GeminiApiError('BAD_KEY')
+    }
+    if (res.status === 400) {
+      throw new GeminiApiError('HTTP', {
+        httpStatus: res.status,
+        httpDetail: `Gemini ${res.status}: ${raw.slice(0, 300)}`,
+      })
+    }
+    throw new GeminiApiError('HTTP', {
+      httpStatus: res.status,
+      httpDetail: `Gemini ${res.status}: ${raw.slice(0, 160)}`,
+    })
+  }
+  let data: Record<string, unknown> = {}
+  try {
+    data = JSON.parse(raw) as Record<string, unknown>
+  } catch {
+    throw new GeminiApiError('HTTP', { httpDetail: 'Invalid JSON from Gemini' })
+  }
+  logGeminiUsage(label, model, data.usageMetadata as GeminiUsage | undefined)
+  return data
+}
+
+async function geminiGenerate(
+  apiKey: string,
+  model: string,
+  body: object,
+  label: string,
+): Promise<Record<string, unknown>> {
+  return withGeminiSlot(() => geminiGenerateOnceWithOptionalNetworkRetry(apiKey, model, body, label))
+}
+
+/** 이미지 생성 등 — 다른 모듈에서 Gemini REST 호출 시 */
+export async function geminiGenerateContent(
+  apiKey: string,
+  model: string,
+  body: object,
+  label: string,
+): Promise<Record<string, unknown>> {
+  return geminiGenerate(apiKey, model, body, label)
+}
+
+// AI context: 최근 N개 메시지는 원문, 그 이전은 conversationSummary로 압축
+export const RECENT_MESSAGES_FOR_API = 16
+export const SUMMARIZE_START_AT = 36 // 이 개수 넘으면 요약 시작 검토
+export const SUMMARIZE_EVERY = 16 // 요약된 이후 새 메시지가 이만큼 쌓이면 갱신
+
+export function shouldUpdateConversationSummary(
+  totalMessages: number,
+  summarizedCount: number = 0,
+): boolean {
+  if (totalMessages < SUMMARIZE_START_AT) return false
+  return totalMessages - summarizedCount >= SUMMARIZE_EVERY
+}
+
+// 오래된 대화를 요약해 profile.conversationSummary에 누적 (맥락 유지용)
+export async function updateConversationSummary(
+  p: SelfProfile,
+  allMessages: ApiDialogueMessage[],
+  apiKey: string,
+  model: string = DEFAULT_GEMINI_MODEL,
+): Promise<{ summary: string; summarizedMessageCount: number } | null> {
+  if (isBackgroundApiPaused()) return null
+  const resolvedModel = resolveModel(model)
+  const apiMessages = filterMessagesForApi(allMessages)
+
+  const total = apiMessages.length
+  const already = p.summarizedMessageCount ?? 0
+  if (!shouldUpdateConversationSummary(total, already)) return null
+
+  const end = total - RECENT_MESSAGES_FOR_API
+  if (end <= already) return null
+  const chunk = apiMessages.slice(already, end)
+  if (chunk.length < 8) return null
+
+  const convo = chunk
+    .map((m) => {
+      const ts = m.timestamp != null ? `${formatApiTurnTimestamp(m.timestamp)} ` : ''
+      return `${ts}${m.role === 'user' ? '나' : '또다른나'}: ${m.content}`
+    })
+    .join('\n')
+  const prev = p.conversationSummary?.trim()
+
+  const sys = `아래는 '나'와 '또 다른 나(=같은 사람의 두 목소리)'가 나눈 대화 일부다.
+${prev ? '이전 요약을 바탕으로 새 대화 내용을 병합·갱신한 요약을 작성하라.' : '대화 요약을 작성하라.'}
+- 주제, 고민, 결정, 감정 변화, 중요한 사실을 빠짐없이 (1인칭 '나' 관점)
+- 900자 이내, 한국어, 자연스러운 문단
+- 말투가 아니라 내용·맥락 중심. 없는 내용 지어내지 말 것
+- "○○년 ○월 ○일 기준", "지금 기준이고 바뀔 수 있어" 같은 **검색 면책 문구는 요약에서 빼라**
+- 각 줄 앞 **[M/D (요) HH:MM]** 은 그 턴의 시각이다. "내일/모레/다음 주" 등 **상대 날짜는 그 시각 기준으로 절대 날짜·시각으로 바꿔 적어라** (예: 7/10 17:00 약속). "내일"만 남기지 말 것
+${prev ? `\n[이전 요약]\n${prev}` : ''}`
+
+  try {
+    const data = await geminiGenerate(
+      apiKey,
+      resolvedModel,
+      {
+        systemInstruction: { parts: [{ text: sys }] },
+        contents: [{ role: 'user', parts: [{ text: convo }] }],
+        generationConfig: {
+          temperature: 0.3,
+          maxOutputTokens: 600,
+          thinkingConfig: { thinkingBudget: 0 },
+        },
+      },
+      'conversationSummary',
+    )
+    const text = (data?.candidates as { content?: { parts?: { text?: string }[] } }[] | undefined)?.[0]
+      ?.content?.parts?.map((x) => x.text ?? '')
+      .join('')
+      .trim()
+    if (!text) return null
+    return { summary: text, summarizedMessageCount: end }
+  } catch (e) {
+    noteBackgroundApiFailure(e)
+    return null
+  }
+}
+
+export type ChatReplyPlanInput = {
+  contextMessages: ApiDialogueMessage[]
+  focusContent: string
+  focusTimestamp?: number
+  focusInstruction: string
+}
+
+export async function fetchAIResponse(
+  p: SelfProfile,
+  messages: ApiDialogueMessage[],
+  apiKey: string,
+  model: string = DEFAULT_GEMINI_MODEL,
+  replyPlan?: ChatReplyPlanInput,
+  mode: ReplyMode = 'future',
+): Promise<AiReply> {
+  const resolvedModel = resolveModel(model)
+  const apiMessages = replyPlan
+    ? [
+        ...replyPlan.contextMessages,
+        {
+          role: 'user' as const,
+          content: replyPlan.focusContent,
+          timestamp: replyPlan.focusTimestamp,
+        },
+      ]
+    : filterMessagesForApi(messages)
+  const focusInstruction = replyPlan?.focusInstruction ?? ''
+  const lite = shouldUseLitePrompt(p, apiMessages.length)
+  if (lite) {
+    console.info('[CatchMe/Gemini] lite prompt', {
+      messages: apiMessages.length,
+      summaryChars: p.conversationSummary?.trim().length ?? 0,
+    })
+  }
+  const lastUser = [...apiMessages].reverse().find((m) => m.role === 'user')
+  const lastAssistant = [...apiMessages].reverse().find((m) => m.role === 'assistant')
+
+  const messageAnalysis = lastUser ? analyzeMessage(lastUser.content, apiMessages) : undefined
+  if (messageAnalysis?.inConcretizationFlow || messageAnalysis?.vague) {
+    console.info('[CatchMe/Gemini] concretize turn', {
+      vague: messageAnalysis.vague,
+      inFlow: messageAnalysis.inConcretizationFlow,
+      needs: messageAnalysis.needs,
+    })
+  }
+  const systemPrompt =
+    buildSystemPrompt(
+      p,
+      messageAnalysis,
+      lastAssistant?.content,
+      lastUser?.content,
+      lite,
+      apiMessages,
+      mode,
+    ) + (focusInstruction ? `\n\n## 이번 답변의 추가 지시\n${focusInstruction}` : '')
+
+  const hasKnownFacts = collectKnownFactCorpus().trim().length > 0
+  const chatTemperature = hasKnownFacts ? 0.55 : 0.82
+
+  const recentLimit = lite ? RECENT_MESSAGES_LITE : RECENT_MESSAGES_FOR_API
+  let recent = apiMessages
+  if (replyPlan && apiMessages.length > recentLimit) {
+    const ctx = replyPlan.contextMessages
+    const trimmedCtx =
+      ctx.length > recentLimit - 1 ? ctx.slice(-(recentLimit - 1)) : ctx
+    recent = [...trimmedCtx, { role: 'user' as const, content: replyPlan.focusContent, timestamp: replyPlan.focusTimestamp }]
+  } else if (apiMessages.length > recentLimit) {
+    recent = apiMessages.slice(-recentLimit)
+  }
+
+  const realTurns = recent.map((m) => ({
+    role: m.role === 'user' ? ('user' as const) : ('model' as const),
+    parts: [{ text: formatTurnTextForApi(m) }],
+  }))
+  // 시작 인사(model) 등 앞쪽 model 턴은 제거해 user로 시작하도록
+  while (realTurns.length && realTurns[0].role === 'model') realTurns.shift()
+
+  // 말투 few-shot을 실제 대화 턴 형식으로 앞에 심어 문체 모방을 강화
+  const primer = lite || mode === 'future' ? [] : buildFewShotTurns(p, messageAnalysis?.primaryRegister)
+  const contents = [...primer, ...realTurns]
+
+  try {
+    let strictRetry = false
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const prompt =
+        systemPrompt +
+        (strictRetry
+          ? '\n\n## 수정\n방금 초안에 **데이터에 없는 시간·일정**이 들어갔다. "알고 있는 것"에 적힌 **단어만** 써서 다시 답하라. 시간은 라벨에 없으면 말하지 말 것.'
+          : '')
+      const data = await geminiGenerate(
+        apiKey,
+        resolvedModel,
+        {
+          systemInstruction: { parts: [{ text: prompt }] },
+          contents,
+          generationConfig: {
+            temperature: strictRetry ? 0.25 : chatTemperature,
+            maxOutputTokens: 220,
+            thinkingConfig: { thinkingBudget: 0 },
+          },
+        },
+        'chatReply',
+      )
+
+      const body = extractGeminiText(data) ?? ''
+      const text = body
+        ? stripDateLabelPrefix(stripFactualSearchBleed(enforceReplyLimits(body, lastUser?.content)))
+        : ''
+      if (text) {
+        if (hasKnownFacts) {
+          // user가 방금 말한 시간은 지어낸 게 아니다 → 예외로 허용
+          const allow = lastUser?.content ?? ''
+          const audit = auditReplyAgainstKnownFacts(text, new Date(), allow)
+          if (!audit.ok) {
+            if (!strictRetry) {
+              // 1차 실패 → 강한 지시 + 낮은 온도로 다시
+              console.info('[CatchMe/Gemini] fact audit failed, retrying', audit.reason)
+              strictRetry = true
+              continue
+            }
+            // 재시도까지 실패 → 앱이 직접 지운다. 거짓 시간은 절대 유저에게 안 보낸다.
+            console.info('[CatchMe/Gemini] fact audit failed again, stripping', audit.reason)
+            return { text: stripInventedTimes(text, new Date(), allow) }
+          }
+        }
+        return { text }
+      }
+      if (attempt === 0) {
+        console.info('[CatchMe/Gemini] retry chatReply (empty response)')
+        await sleep(1000)
+      }
+    }
+    throw new GeminiApiError('EMPTY_RESPONSE')
+  } catch (e) {
+    noteChatApiFailure(e)
+    throw e
+  }
+}
+
+export type ApiCheckResult = 'ok' | 'bad_key' | 'rate_limit' | 'error'
+
+// 키가 실제로 유효한지 확인 (설정에서 '저장' 누를 때만 — 자동 ping 없음)
+export async function verifyApiKey(
+  apiKey: string,
+  model: string = DEFAULT_GEMINI_MODEL,
+): Promise<ApiCheckResult> {
+  if (!apiKey.trim()) return 'bad_key'
+  const resolvedModel = resolveModel(model)
+  try {
+    await geminiGenerate(
+      apiKey,
+      resolvedModel,
+      {
+        contents: [{ role: 'user', parts: [{ text: 'ping' }] }],
+        generationConfig: { maxOutputTokens: 1, thinkingConfig: { thinkingBudget: 0 } },
+      },
+      'verifyKey',
+    )
+    return 'ok'
+  } catch (e) {
+    if (e instanceof GeminiApiError) {
+      if (e.code === 'RATE_LIMIT') return 'rate_limit'
+      if (e.code === 'BAD_KEY') return 'bad_key'
+    }
+    return 'error'
+  }
+}

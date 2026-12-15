@@ -10,8 +10,8 @@ import {
   updateMiscTodoLabel,
   updateMiscTodoTime,
   type MiscTodoItem,
-} from '../../lib/goalMiscTodos'
-import { compareTaskTime, formatTaskTimeRange } from '../../lib/goalTaskTime'
+} from '../../lib/goals/goalMiscTodos'
+import { compareTaskTime, formatTaskTimeRange } from '../../lib/goals/goalTaskTime'
 import {
   describeRoutineDays,
   endRoutine,
@@ -20,10 +20,10 @@ import {
   materializeRoutines,
   skipRoutineOn,
   type MiscRoutine,
-} from '../../lib/goalRoutines'
+} from '../../lib/goals/goalRoutines'
 import type { SelfProfile } from '../../types/self'
 import type { GoalPlan } from '../../types/goalPlan'
-import { daysUntilDeadline, planProgress } from '../../lib/goalPlanBridge'
+import { daysUntilDeadline, planProgress } from '../../lib/chat/goalPlanBridge'
 import {
   aggregateForDate,
   countItems,
@@ -37,8 +37,8 @@ import {
   resolveDateSlots,
   weeksForMonth,
   type AggregatedItem,
-} from '../../lib/goalHierarchyEngine'
-import { rootScreenTier } from '../../lib/goalHorizon'
+} from '../../lib/goals/goalHierarchyEngine'
+import { rootScreenTier } from '../../lib/goals/planning/goalHorizon'
 import {
   addDayItem,
   addMonthItem,
@@ -57,14 +57,14 @@ import {
   upsertDayItemLabel,
   upsertMonthItemLabel,
   upsertWeekItemLabel,
-} from '../../lib/goalHierarchyMutations'
-import { touchGoalPlan, deleteGoalPlan } from '../../lib/goalPlanStore'
-import { homeCategoryOptionsForTier, moveHomeAggregatedItem } from '../../lib/goalHomeCategoryMove'
-import { GOAL_DATA_SYNC_EVENT } from '../../lib/goalDataSync'
-import { APP_NAME } from '../../lib/brand'
+} from '../../lib/goals/goalHierarchyMutations'
+import { touchGoalPlan, deleteGoalPlan } from '../../lib/goals/goalPlanStore'
+import { homeCategoryOptionsForTier, moveHomeAggregatedItem } from '../../lib/goals/goalHomeCategoryMove'
+import { GOAL_DATA_SYNC_EVENT } from '../../lib/sync/goalDataSync'
+import { APP_NAME } from '../../lib/shared/brand'
 import { BrandMark } from '../brand/BrandMark'
 import { SettingsGearButton } from '../settings/SettingsGearButton'
-import { getRoutineWeekProgress, isRoutinePlan } from '../../lib/goalRoutineEngine'
+import { getRoutineWeekProgress, isRoutinePlan } from '../../lib/goals/goalRoutineEngine'
 import { GoalEditPlanForm } from './GoalEditPlanForm'
 import { GoalHierarchyTree } from './GoalHierarchyTree'
 import { GoalHomeTierAddRow } from './GoalHomeTierAddRow'

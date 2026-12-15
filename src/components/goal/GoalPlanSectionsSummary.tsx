@@ -1,5 +1,5 @@
 import type { GoalPlan, PlanSection } from '../../types/goalPlan'
-import { isRoutinePlan } from '../../lib/goalRoutineEngine'
+import { isRoutinePlan } from '../../lib/goals/goalRoutineEngine'
 import { SecLabel } from './GoalShell'
 
 const ROUTINE_BOILERPLATE = new Set(['데일리 체크', '이번 주 행동', '이번 주 목표', '습관 앵커', '주간 회고', 'Outcome'])

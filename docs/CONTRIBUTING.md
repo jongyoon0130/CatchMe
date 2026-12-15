@@ -22,7 +22,7 @@ bun run dev
 
 [홈 달력](http://127.0.0.1:5173/)을 열고 날짜를 선택해 보세요. 새로 추가한 할 일이 새로고침 후에도 남아 있는지 확인하는 것도 좋습니다. 개발 서버는 `Ctrl+C`로 종료합니다.
 
-**로그인 화면이 먼저 뜬다면** [Supabase 연결 조건](../src/lib/supabase.ts)을 확인하세요. URL과 클라이언트 키를 모두 설정하면 로그인 과정이 활성화됩니다. 로컬 모드와 로그인 모드를 비교할 때는 별도 브라우저 프로필을 사용하면 기존 작업 데이터를 분리할 수 있습니다.
+**로그인 화면이 먼저 뜬다면** [Supabase 연결 조건](../src/lib/shared/supabase.ts)을 확인하세요. URL과 클라이언트 키를 모두 설정하면 로그인 과정이 활성화됩니다. 로컬 모드와 로그인 모드를 비교할 때는 별도 브라우저 프로필을 사용하면 기존 작업 데이터를 분리할 수 있습니다.
 
 ## 2. 작은 변경 한 가지 따라가기
 
@@ -31,9 +31,15 @@ bun run dev
 예를 들어 대화에서 고른 문장을 할 일로 옮길 때 제목의 길이 제한을 바꾼다고 가정합니다.
 
 1. [ChatScreen.tsx](../src/components/chat/ChatScreen.tsx)에서 `todoDraftFromMessage`를 찾아 화면이 초안을 만드는 지점을 확인합니다.
-2. [chatToPlan.ts](../src/lib/chatToPlan.ts)에서 `messageToTodoTitle`과 `MAX_TITLE`을 확인합니다. 제목의 공백 정리와 길이 제한이 여기에 있습니다.
+2. [chatToPlan.ts](../src/lib/chat/chatToPlan.ts)에서 `messageToTodoTitle`과 `MAX_TITLE`을 확인합니다. 제목의 공백 정리와 길이 제한이 여기에 있습니다.
 3. [chatToPlan.test.ts](../tests/chat/chatToPlan.test.ts)에 한도 직전·한도·한도 초과 사례를 작성합니다. `bun test ./tests/chat/chatToPlan.test.ts`로 바꾼 부분만 빠르게 확인합니다.
 4. 실제 화면에서는 제목과 날짜를 수정한 뒤 취소하면 홈에 추가되지 않는지, **추가**를 누르면 선택한 날짜에 한 번만 저장되는지 확인합니다.
+
+### 새 로직을 둘 때
+
+[기능별 폴더](../src/lib/)에서 가장 가까운 곳을 고릅니다. 예를 들어 알람을 해제할 때 입력한 문장을 비교하는 코드는 [alarms/dismiss/](../src/lib/alarms/dismiss/), 기기에서 알람을 예약하는 코드는 [alarms/nativeAlarm/](../src/lib/alarms/nativeAlarm/)에 둡니다. 기기 안에서만 저장하는 작업은 [storage/](../src/lib/storage/), 서버와 기록을 합치는 작업은 [sync/](../src/lib/sync/)가 담당합니다.
+
+파일을 옮길 때는 화면의 import와 동적 import, [테스트](../tests/), [평가 도구](../eval/), [기능별 파일 안내](../src/lib/README.md)의 경로도 확인하세요.
 
 ## 3. 변경과 함께 검증 결과 남기기
 

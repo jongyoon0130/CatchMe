@@ -24,8 +24,8 @@ class MemStorage implements Storage {
 globalThis.localStorage = new MemStorage()
 
 const { buildFutureMemoryPrompt, parseFutureMemories, dropPredictions, hasEnoughMaterial } =
-  await import('../src/lib/futureMemory')
-const { DEFAULT_GEMINI_MODEL } = await import('../src/lib/selfEngine')
+  await import('../src/lib/ai/futureMemory')
+const { DEFAULT_GEMINI_MODEL } = await import('../src/lib/ai/selfEngine')
 
 const die = (msg: string): never => {
   console.error(`\n${msg}\n`)

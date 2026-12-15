@@ -4,9 +4,9 @@ import {
   getRoutineFrequencyLabel,
   getRoutineWeekHistory,
   routineStreakWeeks,
-} from '../../lib/goalRoutineEngine'
+} from '../../lib/goals/goalRoutineEngine'
 import { SecLabel } from './GoalShell'
-import { isDayToday } from '../../lib/goalHierarchyEngine'
+import { isDayToday } from '../../lib/goals/goalHierarchyEngine'
 
 interface Props {
   plan: GoalPlan

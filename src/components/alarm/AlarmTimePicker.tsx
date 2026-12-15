@@ -4,7 +4,7 @@ import {
   ALARM_MINUTE_OPTIONS,
   parseAlarmTime24,
   toAlarmTime24,
-} from '../../lib/alarmTime'
+} from '../../lib/alarms/alarmTime'
 import { AlarmWheelColumn, WHEEL_HEIGHT } from './AlarmWheelColumn'
 
 interface Props {

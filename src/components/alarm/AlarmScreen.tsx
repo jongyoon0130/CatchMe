@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
-import { AlarmClockPanel } from '../alarm/AlarmClockPanel'
-import { ensureAlarmPushReady } from '../../lib/notify'
-import { pushLocalAlarmData } from '../../lib/alarmDataSync'
-import { autoSyncAlarmsToNative, consumeNativePendingDismiss } from '../../lib/nativeAlarm'
+import { AlarmClockPanel } from './AlarmClockPanel'
+import { ensureAlarmPushReady } from '../../lib/notifications/notify'
+import { pushLocalAlarmData } from '../../lib/sync/alarmDataSync'
+import { autoSyncAlarmsToNative, consumeNativePendingDismiss } from '../../lib/alarms/nativeAlarm'
 
 export function AlarmScreen() {
   useEffect(() => {

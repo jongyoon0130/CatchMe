@@ -25,9 +25,9 @@
 
 예를 들어 취업 준비가 막막한 날, 대화에서 **“오늘은 이력서 첫 줄만 고쳐 보자”**라는 문장이 마음에 들었다면 이렇게 쓸 수 있습니다.
 
-1. 메시지를 길게 누르고 **계획표에 넣기**를 고릅니다. [채팅 화면](src/components/chat/ChatScreen.tsx)이 선택한 문장을 [할 일 초안](src/lib/chatToPlan.ts)으로 만듭니다.
-2. 제목을 **이력서 첫 줄 고치기**로 다듬고 날짜를 고릅니다. **추가**를 누른 시점에 [일상 할 일](src/lib/goalMiscTodos.ts)로 저장합니다.
-3. 홈에서 할 일을 마치면 [계획표 읽기 코드](src/lib/goalPlanBridge.ts)가 진행 상황을 요약해 [다음 대화](src/lib/selfEngine.ts)에 반영합니다.
+1. 메시지를 길게 누르고 **계획표에 넣기**를 고릅니다. [채팅 화면](src/components/chat/ChatScreen.tsx)이 선택한 문장을 [할 일 초안](src/lib/chat/chatToPlan.ts)으로 만듭니다.
+2. 제목을 **이력서 첫 줄 고치기**로 다듬고 날짜를 고릅니다. **추가**를 누른 시점에 [일상 할 일](src/lib/goals/goalMiscTodos.ts)로 저장합니다.
+3. 홈에서 할 일을 마치면 [계획표 읽기 코드](src/lib/chat/goalPlanBridge.ts)가 진행 상황을 요약해 [다음 대화](src/lib/ai/selfEngine.ts)에 반영합니다.
 
 이 흐름은 [초안 생성 테스트](tests/chat/chatToPlan.test.ts)와 [계획표 연동 테스트](tests/goals/goalPlanBridge.test.ts)에서 확인할 수 있습니다.
 
@@ -36,9 +36,9 @@
 | 영역 | 구현 방식 | 코드 |
 | --- | --- | --- |
 | 화면과 탐색 | React 19와 TypeScript로 홈·채팅·알람·프로필을 구성합니다. Vite로 빌드하고 Capacitor로 iOS 앱에 담습니다. | [앱 시작](src/main.tsx) → [화면 전환](src/App.tsx) |
-| 미래의 나 | 온보딩 답변과 최근 기록을 조합해 Gemini에 보낼 지시문을 만듭니다. 기본 경로에서는 서버 함수가 로그인과 사용량을 확인하고 AI를 호출합니다. | [대화 구성](src/lib/selfEngine.ts) → [서버 함수](supabase/functions/gemini/index.ts) |
-| 저장과 동기화 | 기기에 프로필과 채팅을 저장합니다. Apple·Google로 로그인하면 Supabase를 통해 기기와 서버의 기록을 합칩니다. | [기기 저장](src/lib/storage.ts) → [동기화](src/lib/syncOrchestrator.ts) |
-| iPhone 알람 | 직접 만든 Capacitor 플러그인이 알람 시각과 반복 요일을 Swift로 전달합니다. iOS 26의 AlarmKit이 예약을 처리합니다. | [예약 전달](src/lib/nativeAlarm/sync.ts) → [Swift 구현](plugins/catchme-alarm/ios/Sources/CatchMeAlarmPlugin/AlarmKitBridge.swift) |
+| 미래의 나 | 온보딩 답변과 최근 기록을 조합해 Gemini에 보낼 지시문을 만듭니다. 기본 경로에서는 서버 함수가 로그인과 사용량을 확인하고 AI를 호출합니다. | [대화 구성](src/lib/ai/selfEngine.ts) → [서버 함수](supabase/functions/gemini/index.ts) |
+| 저장과 동기화 | 기기에 프로필과 채팅을 저장합니다. Apple·Google로 로그인하면 Supabase를 통해 기기와 서버의 기록을 합칩니다. | [기기 저장](src/lib/storage/storage.ts) → [동기화](src/lib/sync/syncOrchestrator.ts) |
+| iPhone 알람 | 직접 만든 Capacitor 플러그인이 알람 시각과 반복 요일을 Swift로 전달합니다. iOS 26의 AlarmKit이 예약을 처리합니다. | [예약 전달](src/lib/alarms/nativeAlarm/sync.ts) → [Swift 구현](plugins/catchme-alarm/ios/Sources/CatchMeAlarmPlugin/AlarmKitBridge.swift) |
 
 [설계와 구현 배경](docs/ARCHITECTURE.md) · [제품 원칙](docs/PRODUCT_PRINCIPLES.md) · [실제 화면별 소스와 테스트](src/README.md)
 
@@ -62,7 +62,7 @@ bun run dev
 
 | 하고 싶은 일 | 열어 볼 곳 |
 | --- | --- |
-| 화면이나 기능 수정 | [`src/components/`](src/components/) 화면 · [`src/lib/`](src/lib/README.md) 기능별 로직 · [`src/types/`](src/types/) 데이터 형식 |
+| 화면이나 기능 수정 | [`src/components/`](src/components/) 화면 · [`src/lib/`](src/lib/) 기능별 로직 · [`src/types/`](src/types/) 데이터 형식 |
 | iPhone에서 실행하거나 알람 수정 | [`ios/`](ios/) Xcode 프로젝트 · [`plugins/catchme-alarm/`](plugins/catchme-alarm/) Swift 플러그인 |
 | 서버와 데이터 구조 확인 | [`supabase/`](supabase/README.md) 데이터베이스와 서버 함수 |
 | 코드 검증 또는 AI 답변 비교 | [`tests/`](tests/README.md) 자동 테스트 · [`eval/`](eval/) 실제 모델 응답 평가 |

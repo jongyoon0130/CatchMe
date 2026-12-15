@@ -1,12 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { loadAlarmSettingsSnapshot } from '../lib/alarmSettingsStatus'
-import { ALARM_SETTINGS_CHANGE } from '../lib/alarmStore'
-import { getActiveModel } from '../lib/selfEngine'
+import { loadAlarmSettingsSnapshot } from '../lib/alarms/alarmSettingsStatus'
+import { ALARM_SETTINGS_CHANGE } from '../lib/alarms/alarmStore'
+import { getActiveModel } from '../lib/ai/selfEngine'
 import {
   hasEffectiveApiKey,
   resolveEffectiveApiKey,
-} from '../lib/geminiApiKey'
-import { loadModel, resolveCachedApiStatus } from '../lib/storage'
+} from '../lib/ai/geminiApiKey'
+import { loadModel, resolveCachedApiStatus } from '../lib/storage/storage'
 import { GlobalSettingsSheet } from '../components/settings/GlobalSettingsSheet'
 
 type AppSettingsContextValue = {

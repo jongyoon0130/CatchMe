@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { SelfProfile } from '../../types/self'
 import type { GoalPlan, PlanSection } from '../../types/goalPlan'
 import { GOAL_PLAN_TEMPLATE_VERSION, GOAL_TEMPLATE_LABELS } from '../../types/goalPlan'
-import { migrateGoalPlan, planProgress } from '../../lib/goalTemplateEngine'
+import { migrateGoalPlan, planProgress } from '../../lib/goals/planning/goalTemplateEngine'
 import {
   addCheckItem,
   currentPhaseLabel,
@@ -13,8 +13,8 @@ import {
   updateCheckLabel,
   updateRoadmapTaskLabel,
   updateWeekFocus,
-} from '../../lib/goalPlanMutations'
-import { touchGoalPlan } from '../../lib/goalPlanStore'
+} from '../../lib/goals/goalPlanMutations'
+import { touchGoalPlan } from '../../lib/goals/goalPlanStore'
 
 interface Props {
   plan: GoalPlan

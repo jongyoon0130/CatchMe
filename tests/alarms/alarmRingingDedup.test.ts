@@ -16,8 +16,8 @@ globalThis.localStorage = new MemoryStorage()
 globalThis.window = { dispatchEvent: () => true } as unknown as Window & typeof globalThis
 globalThis.CustomEvent = class { constructor(_t?: string, _o?: unknown) {} } as unknown as typeof CustomEvent
 
-import type { ClockAlarmTrigger } from '../../src/lib/clockAlarmEngine'
-import { startRingingAlarm, stopRingingAlarm, getRingingAlarm } from '../../src/lib/alarmRingingStore'
+import type { ClockAlarmTrigger } from '../../src/lib/alarms/clockAlarmEngine'
+import { startRingingAlarm, stopRingingAlarm, getRingingAlarm } from '../../src/lib/alarms/alarmRingingStore'
 
 const A: ClockAlarmTrigger = { alarmId: 'a1', dateKey: '2026-08-01', time: '07:00', label: '알람' }
 const A_SW: ClockAlarmTrigger = { ...A, label: '알람(sw)' } // 같은 dedup(id+date+time)

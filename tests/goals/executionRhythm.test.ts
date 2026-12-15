@@ -12,7 +12,7 @@ import {
   plannerOf,
   recentReflectionsWithTask,
   stalledGoals,
-} from '../../src/lib/plannerStore'
+} from '../../src/lib/goals/plannerStore'
 
 const TODAY = '2026-07-15'
 const DAY_MS = 24 * 60 * 60 * 1000

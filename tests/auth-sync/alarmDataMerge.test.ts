@@ -2,9 +2,9 @@
 // 시나리오: 기기 A에서 알람 삭제 → 원격에는 아직 살아 있는 옛 사본 → 병합 후에도 삭제 유지.
 import { beforeEach, describe, expect, it } from 'bun:test'
 import { installAlarmBrowser } from '../helpers/alarmBrowser'
-import { mergeAlarmDataBundles, type AlarmDataBundle } from '../../src/lib/alarmDataSync'
-import { DEFAULT_ALARM_SETTINGS } from '../../src/lib/alarmStore'
-import type { UserAlarm } from '../../src/lib/userAlarms'
+import { mergeAlarmDataBundles, type AlarmDataBundle } from '../../src/lib/sync/alarmDataSync'
+import { DEFAULT_ALARM_SETTINGS } from '../../src/lib/alarms/alarmStore'
+import type { UserAlarm } from '../../src/lib/alarms/userAlarms'
 
 installAlarmBrowser()
 
@@ -79,7 +79,7 @@ describe('mergeAlarmDataBundles — 알람 툼스톤', () => {
 describe('userAlarms — 삭제 툼스톤 저장', () => {
   it('deleteUserAlarm은 목록에서 빼지 않고 툼스톤을 남긴다', async () => {
     const { addUserAlarm, deleteUserAlarm, loadUserAlarms, loadUserAlarmsWithDeleted } =
-      await import('../../src/lib/userAlarms')
+      await import('../../src/lib/alarms/userAlarms')
     const created = addUserAlarm({ time: '07:30', label: '테스트' })
     deleteUserAlarm(created.id)
 
@@ -90,7 +90,7 @@ describe('userAlarms — 삭제 툼스톤 저장', () => {
 
   it('삭제 후 새 알람을 추가해도 툼스톤이 사라지지 않는다', async () => {
     const { addUserAlarm, deleteUserAlarm, loadUserAlarms, loadUserAlarmsWithDeleted } =
-      await import('../../src/lib/userAlarms')
+      await import('../../src/lib/alarms/userAlarms')
     localStorage.clear()
     const first = addUserAlarm({ time: '06:00', label: '첫째' })
     deleteUserAlarm(first.id)

@@ -4,7 +4,7 @@ import {
   buildFutureSummaryLine,
   buildProfileHeaderChips,
   toAdviceQuote,
-} from '../../src/lib/profilePhrases'
+} from '../../src/lib/profile/profilePhrases'
 
 describe('buildProfileHeaderChips', () => {
   it('나이·학년·창업 준비를 키워드 칩으로 뽑는다', () => {

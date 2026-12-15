@@ -23,9 +23,9 @@ class MemoryStorage implements Storage {
 }
 globalThis.localStorage = new MemoryStorage()
 
-import { aggregateForDate } from '../../src/lib/goalHierarchyEngine'
-import { moveHomeAggregatedItem } from '../../src/lib/goalHomeCategoryMove'
-import { MISC_PLAN_ID, MISC_PLAN_TITLE } from '../../src/lib/goalMiscTodos'
+import { aggregateForDate } from '../../src/lib/goals/goalHierarchyEngine'
+import { moveHomeAggregatedItem } from '../../src/lib/goals/goalHomeCategoryMove'
+import { MISC_PLAN_ID, MISC_PLAN_TITLE } from '../../src/lib/goals/goalMiscTodos'
 
 const DATE = new Date('2026-07-16T12:00:00')
 

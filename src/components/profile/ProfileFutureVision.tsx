@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import type { SelfProfile } from '../../types/self'
-import { FUTURE_YEARS_AHEAD } from '../../lib/brand'
-import { generateFutureVisionImage, hasFutureVisionSource } from '../../lib/futureVisionEngine'
+import { FUTURE_YEARS_AHEAD } from '../../lib/shared/brand'
+import { generateFutureVisionImage, hasFutureVisionSource } from '../../lib/profile/futureVisionEngine'
 import {
   fileToPortraitDataUrl,
   loadProfilePhotos,
   saveProfilePhotos,
   PROFILE_PHOTOS_SYNC_EVENT,
   type ProfilePhotos,
-} from '../../lib/profilePhotos'
-import { resolveEffectiveApiKey } from '../../lib/geminiApiKey'
-import { geminiErrorUserMessage } from '../../lib/selfEngine'
+} from '../../lib/profile/profilePhotos'
+import { resolveEffectiveApiKey } from '../../lib/ai/geminiApiKey'
+import { geminiErrorUserMessage } from '../../lib/ai/selfEngine'
 import { useAuth } from '../../contexts/AuthContext'
 
 interface Props {

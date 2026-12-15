@@ -10,19 +10,19 @@ import {
   updateUserAlarm,
   USER_ALARMS_CHANGE,
   type UserAlarm,
-} from '../../lib/userAlarms'
-import { pullAlarmDataOnForeground } from '../../lib/alarmDataSync'
-import { getNextAlarmPreview } from '../../lib/alarmScheduler'
-import type { ClockAlarmTrigger } from '../../lib/clockAlarmEngine'
+} from '../../lib/alarms/userAlarms'
+import { pullAlarmDataOnForeground } from '../../lib/sync/alarmDataSync'
+import { getNextAlarmPreview } from '../../lib/alarms/alarmScheduler'
+import type { ClockAlarmTrigger } from '../../lib/alarms/clockAlarmEngine'
 import {
   describeDismissPhraseSource,
   loadDismissPhrase,
   type AlarmDismissPhrase,
-} from '../../lib/alarmDismissPhrase'
-import { ensureDismissPhrasesForAlarms, resolveDismissPhraseSync } from '../../lib/alarmDismissPhraseEngine'
-import { bootstrapAlarmDelivery } from '../../lib/alarmBootstrap'
+} from '../../lib/alarms/dismiss/alarmDismissPhrase'
+import { ensureDismissPhrasesForAlarms, resolveDismissPhraseSync } from '../../lib/alarms/dismiss/alarmDismissPhraseEngine'
+import { bootstrapAlarmDelivery } from '../../lib/alarms/alarmBootstrap'
 import { useAuth } from '../../contexts/AuthContext'
-import { APP_NAME } from '../../lib/brand'
+import { APP_NAME } from '../../lib/shared/brand'
 import { BrandMark } from '../brand/BrandMark'
 import { AlarmEditSheet } from './AlarmEditSheet'
 import { DismissPhraseEditSheet } from './DismissPhraseEditSheet'

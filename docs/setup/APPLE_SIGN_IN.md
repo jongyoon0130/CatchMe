@@ -7,7 +7,7 @@ Catch Me는 Google과 함께 **Apple 로그인**을 제공합니다 (App Store �
 | 웹 / Android | Supabase OAuth (`signInWithOAuth`) |
 | iOS 앱 (Capacitor) | 네이티브 Apple 로그인 → `signInWithIdToken` |
 
-코드: `src/lib/appleAuth.ts`, `src/contexts/AuthContext.tsx`
+코드: `src/lib/auth/appleAuth.ts`, `src/contexts/AuthContext.tsx`
 
 ---
 
