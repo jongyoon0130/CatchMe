@@ -39,7 +39,7 @@
 | Key ID / Team ID | Apple에서 복사 |
 
 ### Redirect URLs
-**Authentication → URL Configuration** → Redirect URLs:
+기존 [운영 인증 설정](./SUPABASE_SETUP.md#3-redirect-url-supabase-auth)을 유지한다. 아래 예시로 전체 허용 목록을 교체하지 않는다.
 
 ```
 https://future-me-studio.vercel.app

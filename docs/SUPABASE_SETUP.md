@@ -45,14 +45,23 @@ App Store 제출을 위해 Google과 함께 Apple 로그인이 필요합니다.
 
 | 항목 | 값 |
 |------|-----|
-| Site URL | `https://futureme-beta.vercel.app` (기존 인증 기본값, 전환 검증 전 유지) |
-| Redirect URLs | 아래 **모두** 추가 |
+| Site URL | `https://future-me-studio.vercel.app` (2026년 12월 16일부터 CatchMe 운영 기본값) |
+| Redirect URLs | 기존 운영 허용 목록 7개 유지. 아래는 호환에 필요한 일부 주소다. |
 
-기존 주소 중 아래 항목을 보존하고 전체 허용 목록은 대시보드에서 확인한다.
+전체 허용 목록은 대시보드에서 확인한다. 일부 주소만으로 덮어쓰지 않는다.
+
 - `https://futureme-beta.vercel.app`
 - `https://future-me-studio.vercel.app`
 - `http://localhost:5173`
 - `app.futureme.studio://auth/callback` ← **iOS/Android Capacitor OAuth**
+
+[Supabase의 기본 주소 처리](https://supabase.com/docs/guides/auth/redirect-urls)에 따라 명시한 복귀 주소가 허용되면 그 주소를 사용한다. iOS의 Google 로그인은 기존 앱 스킴을 사용한다. Apple 네이티브 로그인은 기존 번들 ID와 Supabase 콜백으로 인증한다. 구 Mac 앱과 웹은 `futureme-beta.vercel.app`을 직접 열고 그 주소로 돌아간다. 이 도메인은 기존 Vercel 배포에 남겨 뒀다.
+
+전환 전후 Google·Apple 인증 시작과 취소 시 복귀 경로를 확인했다. 실기기에서 기존 계정 로그인, 세션 재개, 이전 데이터 표시와 동기화는 별도 확인이 필요하다. 지원 전용 HTML로 운영 루트를 교체하면 인증 응답을 처리할 수 없다.
+
+### 기본 주소 복구
+
+기본 주소로 돌아오는 흐름에 문제가 있으면 구 사이트가 같은 프로젝트에 연결돼 있고 정상 응답하는지 먼저 확인한다. 기존 운영 프로젝트의 **Authentication → URL Configuration → Site URL**만 `https://futureme-beta.vercel.app`으로 되돌린다. 허용 주소, Apple·Google 설정, 키와 세션은 그대로 유지한다. 기본 복귀와 기존 iOS 및 웹의 명시적 복귀를 각각 재검증한다.
 
 ## 4. 환경 변수
 

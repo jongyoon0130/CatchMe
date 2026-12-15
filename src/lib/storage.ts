@@ -398,15 +398,8 @@ export function invalidateChatLoadCache(profileId?: string): void {
 }
 
 export function loadChatAsync(profileId: string): Promise<ChatMessage[]> {
-  if (!chatLoadCache.has(profileId)) {
-    chatLoadCache.set(
-      profileId,
-      loadChatFromDb(profileId).then((msgs) => {
-        chatLoadCache.set(profileId, Promise.resolve(msgs))
-        return msgs
-      }),
-    )
-  }
+  // Do not reinsert an in-flight read after an account change or a newer save.
+  if (!chatLoadCache.has(profileId)) chatLoadCache.set(profileId, loadChatFromDb(profileId))
   return chatLoadCache.get(profileId)!
 }
 
@@ -416,14 +409,17 @@ export async function saveChatAsync(
   options?: { pushCloud?: boolean; revision?: number },
 ): Promise<void> {
   const revision = options?.revision ?? Date.now()
-  await saveChatToDb(profileId, messages)
-  chatLoadCache.set(profileId, Promise.resolve(messages))
-  setLocalChatRevision(profileId, revision)
-  if (messages.length) {
-    const last = messages[messages.length - 1]
-    updateProfilePreview(profileId, last.content, last.timestamp)
-  } else {
-    touchProfilePreviewOnly(profileId, '미래의 나에게 먼저 말을 걸어보세요')
+  // Only mark the local copy as current after IndexedDB has committed it.
+  // A failed download must remain eligible for the next sync.
+  if (await saveChatToDb(profileId, messages)) {
+    chatLoadCache.set(profileId, Promise.resolve(messages))
+    setLocalChatRevision(profileId, revision)
+    if (messages.length) {
+      const last = messages[messages.length - 1]
+      updateProfilePreview(profileId, last.content, last.timestamp)
+    } else {
+      touchProfilePreviewOnly(profileId, '미래의 나에게 먼저 말을 걸어보세요')
+    }
   }
   if (options?.pushCloud !== false && isCloudSyncAvailable()) {
     await pushChatToCloud(profileId, messages, revision).catch(() => {})

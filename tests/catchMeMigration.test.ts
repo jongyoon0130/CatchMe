@@ -5,7 +5,10 @@ import { loadChatFromDb, saveChatToDb, deleteChatFromDb, clearAllChatsFromDb } f
 import { loadAllDismissPhrases } from '../src/lib/alarmDismissPhrase'
 import { loadAlarmSettings } from '../src/lib/alarmStore'
 import { loadProfilePhotos } from '../src/lib/profilePhotos'
-import { loadProfileSummaries, parseBackup } from '../src/lib/storage'
+import {
+  getLocalChatRevision, invalidateChatLoadCache, loadChatAsync, loadProfileSummaries,
+  parseBackup, saveChatAsync,
+} from '../src/lib/storage'
 import { readGoalPlanSnapshot } from '../src/lib/goalPlanSnapshot'
 import { isNativeOAuthCallback, parseOAuthCallbackUrl } from '../src/lib/oauthRedirect'
 import { goalRealtimeTable, tableNames } from '../supabase/functions/_shared/tables'
@@ -79,6 +82,7 @@ test('upgrade preserves the profile, goal snapshot, photo, alarms, account and s
   raw.setItem('futureme-alarm-settings', '{"enabled":false}')
   raw.setItem('futureme-alarm-dismiss-a:pinned', '{"alarmId":"a","dateKey":"pinned","phrase":"시작"}')
   raw.setItem('unrelated', 'unchanged')
+  raw.setItem('sb-fixture-auth-token', 'active-session')
   session.setItem('futureme_last_full_sync_userA', '100')
   expect(getLastAuthUserId()).toBe('userA')
   expect(loadProfileSummaries()[0].id).toBe('A')
@@ -91,6 +95,7 @@ test('upgrade preserves the profile, goal snapshot, photo, alarms, account and s
   expect(session.length).toBe(0)
   expect(getLastAuthUserId()).toBe('userA')
   expect(raw.getItem('unrelated')).toBe('unchanged')
+  expect(raw.getItem('sb-fixture-auth-token')).toBe('active-session')
   expect(raw.getItem('futureme-profile-photos-A')).toBeNull()
   expect(loadProfileSummaries()).toEqual([])
 })
@@ -145,4 +150,47 @@ test('view switch does not change the published Realtime relation', () => {
   expect(tableNames(false)('profiles')).toBe('futureme_profiles')
   expect(tableNames(true)('profiles')).toBe('catchme_profiles')
   expect(goalRealtimeTable).toBe('futureme_goal_data')
+})
+
+test('failed IndexedDB write keeps the previous chat, preview and revision for a retry', async () => {
+  const raw = memoryStore()
+  mock('localStorage', raw)
+  const db = new IDBFactory()
+  mock('indexedDB', db)
+  raw.setItem('futureme-chat-rev-A', '42')
+  raw.setItem('futureme-profiles-index', JSON.stringify([{ id: 'A', preview: 'original', updatedAt: 42 }]))
+  const original = [{ id: 'original', role: 'user' as const, content: 'original', timestamp: 42 }]
+  await chatRow('futureme', original)
+  invalidateChatLoadCache()
+  try {
+    expect(await loadChatAsync('A')).toEqual(original)
+    const open = db.open.bind(db)
+    db.open = () => { throw new DOMException('storage unavailable', 'QuotaExceededError') }
+    const next = [{ id: 'new', role: 'user' as const, content: 'updated', timestamp: 55 }]
+    await saveChatAsync('A', next, { revision: 55, pushCloud: false })
+    db.open = open
+    expect(getLocalChatRevision('A')).toBe(42)
+    expect(loadProfileSummaries()[0].preview).toBe('original')
+    expect(await loadChatAsync('A')).toEqual(original)
+    expect(await chatRow('futureme')).toEqual(original)
+    await saveChatAsync('A', next, { revision: 55, pushCloud: false })
+    expect(getLocalChatRevision('A')).toBe(55)
+    expect(await chatRow('catchme')).toEqual(next)
+    expect(await chatRow('futureme')).toEqual(next)
+  } finally {
+    invalidateChatLoadCache()
+  }
+})
+
+test('a late IndexedDB read cannot refill the chat cache after account cleanup', async () => {
+  mock('indexedDB', new IDBFactory())
+  mock('localStorage', memoryStore())
+  mock('sessionStorage', memoryStore())
+  invalidateChatLoadCache()
+  await chatRow('catchme', [{ content: 'first account' }])
+  const pending = loadChatAsync('A')
+  const cleared = clearLocalAppData()
+  await Promise.all([pending, cleared])
+  expect(await loadChatAsync('A')).toEqual([])
+  invalidateChatLoadCache()
 })
