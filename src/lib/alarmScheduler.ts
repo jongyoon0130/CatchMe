@@ -1,3 +1,4 @@
+import { currentKey } from './deviceStorage'
 import {
   clockAlarmDedupKey,
   collectClockAlarms,
@@ -170,7 +171,8 @@ function resetTickInterval(): void {
 
 function onStorage(e: StorageEvent): void {
   if (!e.key) return
-  if (e.key.includes('futureme-alarm') || e.key.includes('futureme-user-alarms')) {
+  const key = currentKey(e.key)
+  if (key.includes('catchme-alarm') || key.includes('catchme-user-alarms')) {
     void tickAlarms()
     planExactAlarmWake()
   }

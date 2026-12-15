@@ -1,9 +1,9 @@
 // ---------------------------------------------------------------------------
-// Catch Me 서비스 워커 — 푸시 수신 + 백그라운드 알람 예약
+// Catch Me. 서비스 워커 — 푸시 수신 + 백그라운드 알람 예약
 // (메인 앱 JS는 iOS 백그라운드에서 멈추므로, 알람은 SW에서 울린다)
 // ---------------------------------------------------------------------------
 
-const SW_ALARM_DB = 'futureme-sw-alarms'
+const SW_ALARM_DB = 'futureme-sw-alarms' // Shared fired set prevents duplicate alarms during worker updates.
 const SW_ALARM_STORE = 'fired'
 /** @type {Map<string, ReturnType<typeof setTimeout>>} */
 const pendingTimers = new Map()
@@ -152,7 +152,7 @@ async function fireScheduledAlarm(payload, phrase) {
   const url = absoluteUrl(`/index.html?${params.toString()}`)
 
   await self.registration.showNotification(payload.label, {
-    body: '다짐을 따라 쳐야 꺼져요 — Catch Me',
+    body: '다짐을 따라 쳐야 꺼져요 — Catch Me.',
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.png',
     tag: payload.dedup,
@@ -268,13 +268,13 @@ self.addEventListener('push', (event) => {
     }
   }
 
-  const title = payload.title || 'Catch Me'
+  const title = payload.title || 'Catch Me.'
   const url = absoluteUrl(payload.url || '/index.html')
   const options = {
     body: payload.body || (hadData ? '다짐을 따라 쳐야 꺼져요' : '알림 내용을 불러오지 못했어'),
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.png',
-    tag: payload.tag || 'futureme-alarm',
+    tag: payload.tag || 'catchme-alarm',
     requireInteraction: true,
     silent: false,
     data: { url, alarm: payload.alarm || null },
@@ -313,7 +313,7 @@ self.addEventListener('notificationclick', (event) => {
               /* fall through */
             }
           }
-          if (!isAlarm) client.postMessage({ type: 'futureme-open', url: target })
+          if (!isAlarm) client.postMessage({ type: 'catchme-open', url: target })
           return client.focus()
         }
       }

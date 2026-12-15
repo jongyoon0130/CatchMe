@@ -83,7 +83,7 @@ export default function App() {
       changeTab('home')
     }
     const onSwMessage = (e: MessageEvent) => {
-      if (e.data && e.data.type === 'futureme-open') goHome()
+      if (e.data?.type === 'catchme-open' || e.data?.type === 'futureme-open') goHome()
     }
     navigator.serviceWorker?.addEventListener('message', onSwMessage)
     try {

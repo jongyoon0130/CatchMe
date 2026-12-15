@@ -1,7 +1,7 @@
 import UIKit
 import Capacitor
 import UserNotifications
-import FuturemeAlarm
+import CatchMeAlarm
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterDelegate {
@@ -9,7 +9,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        FutureMeAlarmIntentRegistry.install()
+        CatchMeAlarmIntentRegistry.install()
         UNUserNotificationCenter.current().delegate = self
         return true
     }
@@ -29,7 +29,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
     }
 
     func applicationDidBecomeActive(_ application: UIApplication) {
-        // AlarmKit pending dismiss → FutureMeAlarmPlugin.load() / alarmUpdates
+        // AlarmKit pending dismiss → CatchMeAlarmPlugin.load() / alarmUpdates
     }
 
     func applicationWillTerminate(_ application: UIApplication) {
@@ -54,7 +54,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        FutureMeAlarmNotificationBridge.stageOpenDismissFromNotification(
+        CatchMeAlarmNotificationBridge.stageOpenDismissFromNotification(
             response.notification.request.content.userInfo
         )
         completionHandler()
@@ -65,16 +65,16 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        guard notification.request.content.userInfo["futuremeAlarm"] as? Bool == true else {
+        guard CatchMeAlarmNotificationBridge.isAlarm(notification.request.content.userInfo) else {
             completionHandler([])
             return
         }
         // 따라치기 화면을 보고 있는 중엔 배너가 입력을 방해한다
-        if FutureMeRingPlanStore.hasAwaitingPhrasePlan() {
+        if CatchMeRingPlanStore.hasAwaitingPhrasePlan() {
             completionHandler([])
             return
         }
-        if FutureMeAlarmStorage.pushUsesSound() {
+        if CatchMeAlarmStorage.pushUsesSound() {
             completionHandler([.banner, .sound, .badge])
         } else {
             completionHandler([.banner, .badge])

@@ -1,15 +1,15 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import type {
   AlarmAlertMode,
-  FutureMeAlarmPlugin,
+  CatchMeAlarmPlugin,
   NativeAlarmDebugInfo,
   NativeAlarmFiredEvent,
   NativeAlarmStatus,
 } from './types'
 import { NATIVE_ALARM_FIRED_EVENT } from './types'
 
-export const FutureMeAlarm = registerPlugin<FutureMeAlarmPlugin>('FutureMeAlarm', {
-  web: () => import('./futureMeAlarmWeb').then((m) => new m.FutureMeAlarmWeb()),
+export const CatchMeAlarm = registerPlugin<CatchMeAlarmPlugin>('CatchMeAlarm', {
+  web: () => import('./catchMeAlarmWeb').then((m) => new m.CatchMeAlarmWeb()),
 })
 
 export function isNativeAlarmAvailable(): boolean {
@@ -23,7 +23,7 @@ export function isNativeAlarmDevMode(): boolean {
 
 export async function getNativeAlarmStatus(): Promise<NativeAlarmStatus> {
   try {
-    return await FutureMeAlarm.getStatus()
+    return await CatchMeAlarm.getStatus()
   } catch {
     return {
       platform: Capacitor.getPlatform() === 'ios' ? 'ios' : 'web',
@@ -38,7 +38,7 @@ export async function getNativeAlarmStatus(): Promise<NativeAlarmStatus> {
 
 export async function requestNativeNotificationPermission(): Promise<'granted' | 'denied' | 'unknown'> {
   try {
-    const { permission } = await FutureMeAlarm.requestNotificationPermission()
+    const { permission } = await CatchMeAlarm.requestNotificationPermission()
     if (permission === 'granted') return 'granted'
     if (permission === 'denied') return 'denied'
     return 'unknown'
@@ -54,7 +54,7 @@ export async function simulateNativeAlarmFire(event: {
   phrase: string
 }): Promise<boolean> {
   try {
-    const { ok } = await FutureMeAlarm.simulateAlarm(event)
+    const { ok } = await CatchMeAlarm.simulateAlarm(event)
     return ok
   } catch {
     return false
@@ -76,7 +76,7 @@ export async function scheduleNativeTestNotification(opts: {
   detail?: string
 }> {
   try {
-    const result = await FutureMeAlarm.scheduleTestNotification(opts)
+    const result = await CatchMeAlarm.scheduleTestNotification(opts)
     return {
       ok: result.ok,
       ringCount: result.ringCount,
@@ -91,7 +91,7 @@ export async function scheduleNativeTestNotification(opts: {
 
 export async function getNativeAlarmDebugInfo(): Promise<NativeAlarmDebugInfo> {
   try {
-    return await FutureMeAlarm.getDebugInfo()
+    return await CatchMeAlarm.getDebugInfo()
   } catch {
     return { plans: [], log: ['디버그 정보를 읽을 수 없어요'] }
   }
@@ -100,7 +100,7 @@ export async function getNativeAlarmDebugInfo(): Promise<NativeAlarmDebugInfo> {
 export async function cancelNativePendingAlarms(): Promise<boolean> {
   if (!isNativeAlarmAvailable()) return false
   try {
-    const { ok } = await FutureMeAlarm.cancelAllPending()
+    const { ok } = await CatchMeAlarm.cancelAllPending()
     return ok
   } catch {
     return false
@@ -110,7 +110,7 @@ export async function cancelNativePendingAlarms(): Promise<boolean> {
 export async function pulseNativeAlarmHaptic(): Promise<void> {
   if (!isNativeAlarmAvailable()) return
   try {
-    await FutureMeAlarm.pulseAlarmHaptic()
+    await CatchMeAlarm.pulseAlarmHaptic()
   } catch {
     /* ignore */
   }
@@ -119,7 +119,7 @@ export async function pulseNativeAlarmHaptic(): Promise<void> {
 export async function setNativeAlarmAlertMode(mode: AlarmAlertMode): Promise<void> {
   if (!isNativeAlarmAvailable()) return
   try {
-    await FutureMeAlarm.setAlertMode({ mode })
+    await CatchMeAlarm.setAlertMode({ mode })
   } catch {
     /* ignore */
   }
@@ -131,7 +131,7 @@ export async function stopNativeActiveAlarm(opts: {
 }): Promise<void> {
   if (!isNativeAlarmAvailable()) return
   try {
-    await FutureMeAlarm.stopActiveAlarm(opts)
+    await CatchMeAlarm.stopActiveAlarm(opts)
   } catch {
     /* ignore */
   }
@@ -148,7 +148,7 @@ export async function syncNativeTaskReminders(
 ): Promise<{ ok: boolean; scheduled?: number; detail?: string }> {
   if (!isNativeAlarmAvailable()) return { ok: false, detail: 'not_native' }
   try {
-    const result = await FutureMeAlarm.syncTaskReminders({ reminders })
+    const result = await CatchMeAlarm.syncTaskReminders({ reminders })
     return { ok: result.ok, scheduled: result.scheduled, detail: result.detail }
   } catch (error) {
     return { ok: false, detail: error instanceof Error ? error.message : undefined }
@@ -158,7 +158,7 @@ export async function syncNativeTaskReminders(
 export async function getNativeTaskReminderCount(): Promise<number> {
   if (!isNativeAlarmAvailable()) return 0
   try {
-    const { count } = await FutureMeAlarm.getTaskReminderCount()
+    const { count } = await CatchMeAlarm.getTaskReminderCount()
     return count
   } catch {
     return 0
@@ -171,7 +171,7 @@ export function attachNativeAlarmFiredListener(onFire: NativeAlarmListener): () 
   let capHandle: { remove: () => void } | null = null
   let cancelled = false
 
-  void FutureMeAlarm.addListener('alarmFired', (event) => {
+  void CatchMeAlarm.addListener('alarmFired', (event) => {
     if (!cancelled) onFire(event)
   }).then((handle) => {
     if (cancelled) {

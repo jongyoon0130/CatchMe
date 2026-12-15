@@ -1,3 +1,4 @@
+import { deviceStorage } from './deviceStorage'
 // ---------------------------------------------------------------------------
 // 계획표(홈 목표 앱) → 미래의 나 대화 — 읽기 전용 다리.
 //
@@ -30,7 +31,7 @@ const MOTIVATION_LABELS: Record<keyof GoalMotivationAnswers, string> = {
 
 function readJson<T>(key: string): T | null {
   try {
-    const raw = localStorage.getItem(key)
+    const raw = deviceStorage.getItem(key)
     return raw ? (JSON.parse(raw) as T) : null
   } catch {
     return null
@@ -39,7 +40,7 @@ function readJson<T>(key: string): T | null {
 
 function readOwnerId(): string | null {
   try {
-    return localStorage.getItem(OWNER_KEY)
+    return deviceStorage.getItem(OWNER_KEY)
   } catch {
     return null
   }

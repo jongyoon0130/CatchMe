@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 
 /** localAccountScope.ts 와 동일 규칙 — 키 필터 회귀 방지 */
-const LAST_AUTH_USER_KEY = 'futureme-last-auth-user-id'
+const LAST_AUTH_USER_KEY = 'catchme-last-auth-user-id'
 const LOCAL_KEY_PREFIXES = [
-  'futureme-',
+  'catchme-',
   'goal-plans-',
   'goal-misc-todos-',
   'goal-misc-routines-',
@@ -24,7 +24,7 @@ describe('localAccountScope key filter', () => {
   })
 
   test('앱 데이터 키는 지운다', () => {
-    expect(shouldRemoveLocalKey('futureme-profiles-index')).toBe(true)
+    expect(shouldRemoveLocalKey('catchme-profiles-index')).toBe(true)
     expect(shouldRemoveLocalKey('goal-plans-abc')).toBe(true)
     expect(shouldRemoveLocalKey('goal-app-owner-id')).toBe(true)
   })

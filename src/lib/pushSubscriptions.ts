@@ -1,3 +1,4 @@
+import { cloudTable } from './cloudTables'
 // ---------------------------------------------------------------------------
 // 알림 단계 1-b — 발급받은 "배송 주소"를 서버에 적어두기.
 //
@@ -11,7 +12,7 @@
 import { supabase } from './supabase'
 import { getActiveSyncUser } from './cloudSync'
 
-const TABLE = 'futureme_push_subscriptions'
+const TABLE = cloudTable('push_subscriptions')
 
 /** 서버가 발송할 때 필요한 최소 정보 — endpoint와 암호화 키 두 개 */
 export interface PushSubscriptionRecord {

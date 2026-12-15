@@ -1,3 +1,4 @@
+import { deviceStorage } from './deviceStorage'
 import { clockAlarmDedupKey, type ClockAlarmTrigger } from './clockAlarmEngine'
 
 export interface RingingAlarm {
@@ -7,9 +8,9 @@ export interface RingingAlarm {
   alarmKitId?: string
 }
 
-const PENDING_KEY = 'futureme-alarm-pending-dismiss'
-const PHRASE_DONE_KEY = 'futureme-alarm-phrase-done-sessions'
-export const ALARM_RINGING_CHANGE = 'futureme-alarm-ringing-change'
+const PENDING_KEY = 'catchme-alarm-pending-dismiss'
+const PHRASE_DONE_KEY = 'catchme-alarm-phrase-done-sessions'
+export const ALARM_RINGING_CHANGE = 'catchme-alarm-ringing-change'
 
 let ringing: RingingAlarm | null = null
 /** 방금 해제한 알람 — 해제 직후 뒤늦게 온 중복 경로(SW)가 되살리는 것을 이 시간 창에서만 막는다 */
@@ -24,7 +25,7 @@ function emit(): void {
 
 function loadPhraseDoneSessions(): Set<string> {
   try {
-    const raw = localStorage.getItem(PHRASE_DONE_KEY)
+    const raw = deviceStorage.getItem(PHRASE_DONE_KEY)
     if (!raw) return new Set()
     const list = JSON.parse(raw) as string[]
     return new Set(Array.isArray(list) ? list : [])
@@ -35,7 +36,7 @@ function loadPhraseDoneSessions(): Set<string> {
 
 function savePhraseDoneSessions(sessions: Set<string>): void {
   try {
-    localStorage.setItem(PHRASE_DONE_KEY, JSON.stringify([...sessions]))
+    deviceStorage.setItem(PHRASE_DONE_KEY, JSON.stringify([...sessions]))
   } catch {
     /* ignore */
   }
@@ -71,10 +72,10 @@ export function clearPhraseSessionDoneForAlarms(alarmIds: string[], dateKey?: st
 function persistPending(value: RingingAlarm | null): void {
   try {
     if (!value) {
-      localStorage.removeItem(PENDING_KEY)
+      deviceStorage.removeItem(PENDING_KEY)
       return
     }
-    localStorage.setItem(PENDING_KEY, JSON.stringify(value))
+    deviceStorage.setItem(PENDING_KEY, JSON.stringify(value))
   } catch {
     /* ignore */
   }
@@ -82,7 +83,7 @@ function persistPending(value: RingingAlarm | null): void {
 
 export function loadPendingDismiss(): RingingAlarm | null {
   try {
-    const raw = localStorage.getItem(PENDING_KEY)
+    const raw = deviceStorage.getItem(PENDING_KEY)
     if (!raw) return null
     const data = JSON.parse(raw) as RingingAlarm
     if (!data?.trigger?.alarmId || !data.phrase?.trim()) return null

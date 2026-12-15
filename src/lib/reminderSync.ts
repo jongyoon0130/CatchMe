@@ -1,3 +1,4 @@
+import { cloudTable } from './cloudTables'
 // ---------------------------------------------------------------------------
 // 알림 2-b 배선 — 할 일을 클라우드에 올릴 때, 알림 예약표도 같이 최신화한다.
 //
@@ -44,7 +45,7 @@ export async function syncRemindersToCloud(
   try {
     // 관리 창(오늘 이후) 예약을 비우고 새로 넣는다 = 편집·삭제까지 반영
     const del = await supabase
-      .from('futureme_reminders')
+      .from(cloudTable('reminders'))
       .delete()
       .eq('user_id', userId)
       .gte('fire_date', today)
@@ -55,7 +56,7 @@ export async function syncRemindersToCloud(
 
     if (rows.length === 0) return
 
-    const ins = await supabase.from('futureme_reminders').insert(
+    const ins = await supabase.from(cloudTable('reminders')).insert(
       rows.map((r) => ({
         user_id: userId,
         fire_date: r.fire_date,

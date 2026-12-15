@@ -1,6 +1,6 @@
 export type {
   AlarmAlertMode,
-  FutureMeAlarmPlugin,
+  CatchMeAlarmPlugin,
   NativeAlarmDebugInfo,
   NativeAlarmFiredEvent,
   NativeAlarmMode,
@@ -9,7 +9,7 @@ export type {
   NativeAlarmStatus,
 } from './types'
 export {
-  FutureMeAlarm,
+  CatchMeAlarm,
   attachNativeAlarmFiredListener,
   cancelNativePendingAlarms,
   getNativeAlarmDebugInfo,

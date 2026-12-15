@@ -52,7 +52,7 @@ app.futureme.studio://auth/callback
 ## Phase 2b — 코드 배포 (Mac) ✅
 
 ```bash
-cd ~/Desktop/창업/FutureMe-studio
+cd ~/Desktop/창업/CatchMe
 git pull origin main
 bun run build:ios
 bun run ios:open
@@ -82,7 +82,7 @@ bun run ios:open
 3. [appstoreconnect.apple.com](https://appstoreconnect.apple.com) → **My Apps** → **+** New App
    - Name: Catch Me
    - Bundle ID: `app.futureme.studio`
-   - SKU: `futureme-studio`
+   - SKU: 기존 앱 값 유지 (신규 등록하지 않음)
 4. TestFlight → 내부 테스트 → 본인 iPhone 설치
 
 ---
@@ -105,7 +105,7 @@ Xcode 타깃 `App` → `SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES`
 ### 맥에서 설치
 
 1. Mac App Store에서 **TestFlight** 설치 (Apple Silicon)
-2. iPhone과 같은 **futureme** 그룹 / 같은 Apple ID
+2. iPhone과 같은 **CatchMe** 그룹 / 같은 Apple ID
 3. Catch Me → **설치** → Dock·Launchpad에 아이콘
 
 ### 제한
@@ -151,7 +151,7 @@ Without key: goals/alarms still work; chat uses limited fallback
 잠금 화면 **시계급** 알람 → 별도 Apple 승인 (수 주)
 
 1. [`IOS_NATIVE_ALARM.md`](./IOS_NATIVE_ALARM.md) 영문 신청문
-2. 승인 후 `FutureMeAlarmPlugin.swift` → `useAlarmKit = true`
+2. 승인 후 `CatchMeAlarmPlugin.swift` → `useAlarmKit = true`
 
 **지금 출시:** Mock 알람 + 푸시 알림으로도 가능 (설명만 과장하지 말 것)
 

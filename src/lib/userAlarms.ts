@@ -1,3 +1,4 @@
+import { deviceStorage } from './deviceStorage'
 import { computeOneShotDateKey } from './clockAlarmEngine'
 
 function applyRepeatMeta(
@@ -50,9 +51,9 @@ export function normalizeAlarmTime(value: string): string {
   return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`
 }
 
-export const USER_ALARMS_CHANGE = 'futureme-user-alarms-change'
+export const USER_ALARMS_CHANGE = 'catchme-user-alarms-change'
 
-const STORAGE_KEY = 'futureme-user-alarms'
+const STORAGE_KEY = 'catchme-user-alarms'
 
 const DOW_LABELS = ['일', '월', '화', '수', '목', '금', '토'] as const
 
@@ -81,7 +82,7 @@ const TOMBSTONE_KEEP_MS = 60 * 24 * 60 * 60 * 1000
 /** 툼스톤 포함 원본 — 클라우드 동기화(병합)용 */
 export function loadUserAlarmsWithDeleted(): UserAlarm[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = deviceStorage.getItem(STORAGE_KEY)
     if (!raw) return []
     const list = JSON.parse(raw) as UserAlarm[]
     if (!Array.isArray(list)) return []
@@ -105,7 +106,7 @@ export function loadUserAlarms(): UserAlarm[] {
 }
 
 function saveAll(alarms: UserAlarm[]): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(alarms))
+  deviceStorage.setItem(STORAGE_KEY, JSON.stringify(alarms))
   window.dispatchEvent(new CustomEvent(USER_ALARMS_CHANGE))
   void import('./alarmDataSync').then(({ scheduleAlarmDataSync }) => scheduleAlarmDataSync())
   // 네이티브가 따라치기 대기 중인 체인을 스스로 보호하므로 바로 동기화해도 안전하다

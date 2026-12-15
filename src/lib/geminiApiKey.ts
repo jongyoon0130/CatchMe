@@ -1,7 +1,8 @@
+import { deviceStorage } from './deviceStorage'
 import { AI_PROXY_KEY, hasProxySession, isAiProxyConfigured } from './aiProxy'
 import { loadStoredApiKey } from './storage'
 
-const DEV_MODE_KEY = 'futureme-dev-mode'
+const DEV_MODE_KEY = 'catchme-dev-mode'
 
 /**
  * AI를 부를 때 쓸 자격. **앱에 키를 내장하지 않는다.**
@@ -48,7 +49,7 @@ export function hasEffectiveApiKey(): boolean {
 
 export function isDeveloperMode(): boolean {
   try {
-    return localStorage.getItem(DEV_MODE_KEY) === '1'
+    return deviceStorage.getItem(DEV_MODE_KEY) === '1'
   } catch {
     return false
   }
@@ -56,8 +57,8 @@ export function isDeveloperMode(): boolean {
 
 export function setDeveloperMode(on: boolean): void {
   try {
-    if (on) localStorage.setItem(DEV_MODE_KEY, '1')
-    else localStorage.removeItem(DEV_MODE_KEY)
+    if (on) deviceStorage.setItem(DEV_MODE_KEY, '1')
+    else deviceStorage.removeItem(DEV_MODE_KEY)
   } catch {
     /* ignore */
   }

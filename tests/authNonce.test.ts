@@ -7,8 +7,8 @@ describe('authNonce', () => {
   })
 
   test('sha256Hex is stable for same input', async () => {
-    const a = await sha256Hex('futureme-nonce-test')
-    const b = await sha256Hex('futureme-nonce-test')
+    const a = await sha256Hex('catchme-nonce-test')
+    const b = await sha256Hex('catchme-nonce-test')
     expect(a).toBe(b)
     expect(a).toMatch(/^[0-9a-f]{64}$/)
   })

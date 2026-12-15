@@ -1,7 +1,7 @@
 import type { Provider, SupabaseClient } from '@supabase/supabase-js'
 import { App } from '@capacitor/app'
 import { Browser } from '@capacitor/browser'
-import { getOAuthRedirectUrl, NATIVE_OAUTH_REDIRECT, parseOAuthCallbackUrl } from './oauthRedirect'
+import { getOAuthRedirectUrl, isNativeOAuthCallback, parseOAuthCallbackUrl } from './oauthRedirect'
 import { isNativeApp } from './platform'
 
 async function finishOAuthFromUrl(client: SupabaseClient, url: string): Promise<void> {
@@ -55,7 +55,7 @@ export function attachNativeOAuthListener(client: SupabaseClient): () => void {
   let handle: { remove: () => void } | null = null
 
   void App.addListener('appUrlOpen', ({ url }) => {
-    if (removed || !url.startsWith(NATIVE_OAUTH_REDIRECT)) return
+    if (removed || !isNativeOAuthCallback(url)) return
     if (pending) return
     pending = true
     void (async () => {

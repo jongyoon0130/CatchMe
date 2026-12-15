@@ -11,7 +11,7 @@ const PROFILE_B = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 
 function seedIndex(ids: string[]) {
   localStorage.setItem(
-    'futureme-profiles-index',
+    'catchme-profiles-index',
     JSON.stringify(ids.map((id) => ({ id, preview: 'p', updatedAt: 1 }))),
   )
 }

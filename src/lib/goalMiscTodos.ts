@@ -1,3 +1,4 @@
+import { deviceStorage } from './deviceStorage'
 import type { AggregatedItem } from './goalHierarchyEngine'
 import { monthKey, startOfWeekMonday } from './goalCalendar'
 import { isApplyingRemoteGoalData } from './goalDataSyncState'
@@ -70,7 +71,7 @@ export function periodKeyForTier(tier: 'daily' | 'weekly' | 'monthly', date: Dat
 
 export function loadMiscTodos(profileId: string): MiscTodoItem[] {
   try {
-    const raw = localStorage.getItem(storageKey(profileId))
+    const raw = deviceStorage.getItem(storageKey(profileId))
     if (!raw) return []
     const list = JSON.parse(raw) as MiscTodoItem[]
     return Array.isArray(list) ? list : []
@@ -80,7 +81,7 @@ export function loadMiscTodos(profileId: string): MiscTodoItem[] {
 }
 
 export function saveMiscTodos(profileId: string, items: MiscTodoItem[]): void {
-  localStorage.setItem(storageKey(profileId), JSON.stringify(pruneTombstones(items)))
+  deviceStorage.setItem(storageKey(profileId), JSON.stringify(pruneTombstones(items)))
   if (!isApplyingRemoteGoalData()) {
     void import('./goalDataSync').then(({ scheduleGoalDataSync }) => scheduleGoalDataSync())
     void import('./taskReminderSync').then(({ scheduleTaskReminderSync }) => scheduleTaskReminderSync())

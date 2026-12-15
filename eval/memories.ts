@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // 미래의 나의 기억 — 미리보기 (앱은 하나도 안 바뀐다)
 //
-//   bun run memories:preview ~/Downloads/futureme-backup-지웅-2026-08-07.json
+//   bun run memories:preview ~/Downloads/catchme-backup-지웅-2026-08-07.json
 //
 // API 키는 터미널에 치지 말 것 (셸 히스토리에 남는다).
 // 저장소 루트에 .env.local 파일을 만들고 이렇게 한 줄만:
@@ -37,7 +37,7 @@ if (!path) {
   die(
     '백업 파일 경로가 필요합니다.\n' +
       '  앱 → 프로필 → 백업 내보내기(.json) 로 받은 파일을 주세요.\n\n' +
-      '  bun run memories:preview ~/Downloads/futureme-backup-이름-날짜.json',
+      '  bun run memories:preview ~/Downloads/catchme-backup-이름-날짜.json',
   )
 }
 
@@ -60,7 +60,7 @@ try {
   if (!backup.profile?.name) throw new Error('no profile')
   profile = backup.profile
 } catch {
-  die(`백업 파일을 읽지 못했습니다: ${path}\n  앱에서 내보낸 futureme-backup-*.json 이 맞나요?`)
+  die(`백업 파일을 읽지 못했습니다: ${path}\n  앱에서 내보낸 catchme-backup-*.json 이 맞나요?`)
 }
 
 if (!hasEnoughMaterial(profile!)) {

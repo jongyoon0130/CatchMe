@@ -3,7 +3,7 @@ import { loadDismissPhrase } from '../alarmDismissPhrase'
 import { ensureDismissPhrasesForAlarms } from '../alarmDismissPhraseEngine'
 import { loadUserAlarms, type UserAlarm } from '../userAlarms'
 import type { NativeAlarmRecord } from './types'
-import { FutureMeAlarm, isNativeAlarmAvailable } from './plugin'
+import { CatchMeAlarm, isNativeAlarmAvailable } from './plugin'
 import { loadAlarmAlertMode } from '../alarmAlertMode'
 import { loadAlarmSettings } from '../alarmStore'
 
@@ -45,7 +45,7 @@ export async function syncAlarmsToNative(): Promise<{ ok: boolean; count: number
       const alarms = loadUserAlarms()
       await ensureDismissPhrasesForAlarms(alarms)
       const records = loadAlarmSettings().lockScreenAlarmEnabled ? buildNativeAlarmRecords() : []
-      const result = await FutureMeAlarm.syncAlarms({
+      const result = await CatchMeAlarm.syncAlarms({
         alarms: records,
         alertMode: loadAlarmAlertMode(),
       })
@@ -77,7 +77,7 @@ export async function autoSyncAlarmsToNative(force = false): Promise<{ ok: boole
 export async function refillNativeAlarmChain(): Promise<void> {
   if (!isNativeAlarmAvailable()) return
   try {
-    await FutureMeAlarm.refillChain()
+    await CatchMeAlarm.refillChain()
   } catch {
     /* ignore */
   }

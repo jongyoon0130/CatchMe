@@ -5,7 +5,7 @@ set -e
 REPO_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 cd "$REPO_ROOT"
 
-echo "==> Catch Me — ci_post_clone (repo: $REPO_ROOT)"
+echo "==> Catch Me. — ci_post_clone (repo: $REPO_ROOT)"
 
 if ! command -v bun >/dev/null 2>&1; then
   echo "==> Installing bun"
@@ -35,9 +35,8 @@ if [ -n "$MISSING" ]; then
   exit 1
 fi
 
-# 값이 맞게 들어갔는지 눈으로 볼 수 있게 찍는다. URL은 공개 주소라 그대로,
-# anon 키는 공개 키지만 로그에 통째로 남기지는 않는다(길이만).
-echo "    VITE_SUPABASE_URL      = $VITE_SUPABASE_URL"
+# 로그에는 값 자체를 남기지 않는다.
+echo "    VITE_SUPABASE_URL      = (설정됨)"
 echo "    VITE_SUPABASE_ANON_KEY = (설정됨 · ${#VITE_SUPABASE_ANON_KEY}자)"
 # ------------------------------------------------------------------------
 

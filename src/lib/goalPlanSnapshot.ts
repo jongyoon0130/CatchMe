@@ -1,6 +1,7 @@
+import { deviceStorage } from './deviceStorage'
 import type { GoalPlan } from '../types/goalPlan'
 
-const SNAPSHOT_KEY = 'futureme-goals-snapshot-v1'
+const SNAPSHOT_KEY = 'catchme-goals-snapshot-v1'
 
 export interface GoalPlanSnapshot {
   ownerId: string
@@ -12,7 +13,7 @@ export function writeGoalPlanSnapshot(ownerId: string, plans: GoalPlan[]): void 
   try {
     if (!plans.length) {
       const snap = readGoalPlanSnapshot()
-      if (snap?.ownerId === ownerId) localStorage.removeItem(SNAPSHOT_KEY)
+      if (snap?.ownerId === ownerId) deviceStorage.removeItem(SNAPSHOT_KEY)
       return
     }
     const snap: GoalPlanSnapshot = {
@@ -20,7 +21,7 @@ export function writeGoalPlanSnapshot(ownerId: string, plans: GoalPlan[]): void 
       plans,
       savedAt: new Date().toISOString(),
     }
-    localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snap))
+    deviceStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snap))
   } catch {
     /* quota — ignore */
   }
@@ -28,7 +29,7 @@ export function writeGoalPlanSnapshot(ownerId: string, plans: GoalPlan[]): void 
 
 export function readGoalPlanSnapshot(): GoalPlanSnapshot | null {
   try {
-    const raw = localStorage.getItem(SNAPSHOT_KEY)
+    const raw = deviceStorage.getItem(SNAPSHOT_KEY)
     if (!raw) return null
     const snap = JSON.parse(raw) as GoalPlanSnapshot
     if (!snap?.ownerId || !Array.isArray(snap.plans) || !snap.plans.length) return null
@@ -47,7 +48,7 @@ export function restoreGoalPlansFromSnapshot(ownerId: string): GoalPlan[] | null
 }
 
 export function importGoalPlansSnapshot(snap: GoalPlanSnapshot): void {
-  localStorage.setItem('goal-app-owner-id', snap.ownerId)
-  localStorage.setItem(`goal-plans-${snap.ownerId}`, JSON.stringify(snap.plans))
+  deviceStorage.setItem('goal-app-owner-id', snap.ownerId)
+  deviceStorage.setItem(`goal-plans-${snap.ownerId}`, JSON.stringify(snap.plans))
   writeGoalPlanSnapshot(snap.ownerId, snap.plans)
 }

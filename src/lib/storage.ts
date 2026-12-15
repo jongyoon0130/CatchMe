@@ -1,3 +1,4 @@
+import { deviceStorage, syncSession } from './deviceStorage'
 import type { SelfProfile, ChatMessage } from '../types/self'
 import { emptyFutureSelf, normalizeFutureSelf, normalizePlanner } from '../types/self'
 import { resolveModel } from './selfEngine'
@@ -21,16 +22,16 @@ const LEGACY_API_KEY_KEY = 'aime-gemini-key'
 const LEGACY_MODEL_KEY = 'aime-gemini-model'
 const LEGACY_PROFILE_PREFIX = 'aime-profile-'
 
-const INDEX_KEY = 'futureme-profiles-index'
-const API_KEY_KEY = 'futureme-gemini-key'
-const MODEL_KEY = 'futureme-gemini-model'
-const SETTINGS_UPDATED_KEY = 'futureme-settings-updated-at'
-const API_CHECK_CACHE_KEY = 'futureme-api-check-cache'
+const INDEX_KEY = 'catchme-profiles-index'
+const API_KEY_KEY = 'catchme-gemini-key'
+const MODEL_KEY = 'catchme-gemini-model'
+const SETTINGS_UPDATED_KEY = 'catchme-settings-updated-at'
+const API_CHECK_CACHE_KEY = 'catchme-api-check-cache'
 // v6: 온보딩이 질문 하나=화면 하나에서 **4페이지 묶음**으로 바뀜.
 //     저장하던 값이 stepIdx(몇 번째 질문)에서 pageIdx(몇 번째 장)로 달라져서,
 //     구버전 중간 저장을 그대로 읽으면 엉뚱한 화면으로 간다. 키를 갈아 폐기한다.
 //     (이미 온보딩을 마친 프로필은 영향 없음 — 여긴 '하다 만' 진행 상태만 산다)
-export const ONBOARDING_PROGRESS_KEY = 'futureme-onboarding-v6'
+export const ONBOARDING_PROGRESS_KEY = 'catchme-onboarding-v6'
 export const ONBOARDING_PROGRESS_VERSION = 6
 
 /**
@@ -61,7 +62,7 @@ export interface ProfileSummary {
   updatedAt: number
 }
 
-const profileKey = (id: string) => `futureme-profile-${id}`
+const profileKey = (id: string) => `catchme-profile-${id}`
 
 // ---------------------------------------------------------------------------
 // 삭제 기록 (tombstone) — "지운 것이 되살아나면 안 된다"
@@ -69,13 +70,13 @@ const profileKey = (id: string) => `futureme-profile-${id}`
 // 삭제보다 오래됐으면 다시 내려받지 않는다. (syncOrchestrator에서 사용)
 // ---------------------------------------------------------------------------
 
-const TOMBSTONE_KEY = 'futureme-profile-tombstones'
+const TOMBSTONE_KEY = 'catchme-profile-tombstones'
 /** 이보다 오래된 tombstone은 정리 — localStorage가 무한히 쌓이지 않게 */
 const TOMBSTONE_TTL_MS = 1000 * 60 * 60 * 24 * 180
 
 export function loadProfileTombstones(): Record<string, number> {
   try {
-    const raw = localStorage.getItem(TOMBSTONE_KEY)
+    const raw = deviceStorage.getItem(TOMBSTONE_KEY)
     if (!raw) return {}
     const data = JSON.parse(raw) as Record<string, unknown>
     const cutoff = Date.now() - TOMBSTONE_TTL_MS
@@ -85,7 +86,7 @@ export function loadProfileTombstones(): Record<string, number> {
       if (typeof at === 'number' && at >= cutoff) valid[id] = at
       else dropped = true
     }
-    if (dropped) localStorage.setItem(TOMBSTONE_KEY, JSON.stringify(valid))
+    if (dropped) deviceStorage.setItem(TOMBSTONE_KEY, JSON.stringify(valid))
     return valid
   } catch {
     return {}
@@ -96,7 +97,7 @@ export function addProfileTombstone(id: string, deletedAt = Date.now()): void {
   try {
     const data = loadProfileTombstones()
     data[id] = deletedAt
-    localStorage.setItem(TOMBSTONE_KEY, JSON.stringify(data))
+    deviceStorage.setItem(TOMBSTONE_KEY, JSON.stringify(data))
   } catch {
     /* ignore quota */
   }
@@ -107,7 +108,7 @@ export function removeProfileTombstone(id: string): void {
     const data = loadProfileTombstones()
     if (!(id in data)) return
     delete data[id]
-    localStorage.setItem(TOMBSTONE_KEY, JSON.stringify(data))
+    deviceStorage.setItem(TOMBSTONE_KEY, JSON.stringify(data))
   } catch {
     /* ignore */
   }
@@ -115,9 +116,9 @@ export function removeProfileTombstone(id: string): void {
 
 function migrateLegacyStorageKeys(): void {
   const copyIfMissing = (from: string, to: string) => {
-    if (!localStorage.getItem(to)) {
-      const value = localStorage.getItem(from)
-      if (value) localStorage.setItem(to, value)
+    if (!deviceStorage.getItem(to)) {
+      const value = deviceStorage.getItem(from)
+      if (value) deviceStorage.setItem(to, value)
     }
   }
 
@@ -132,8 +133,7 @@ function migrateLegacyStorageKeys(): void {
   // 온보딩 진행은 단계 구조가 바뀔 때마다 새 키로 시작 — 구버전 이어하기는 하지 않음
 
   for (const prefix of [LEGACY_PROFILE_PREFIX, LEGACY_TALKBACK_PROFILE_PREFIX]) {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i)
+    for (const key of deviceStorage.keys()) {
       if (!key?.startsWith(prefix)) continue
       const id = key.slice(prefix.length)
       copyIfMissing(key, profileKey(id))
@@ -147,7 +147,7 @@ function migrateLegacyStorageKeys(): void {
 
 export function loadProfileSummaries(): ProfileSummary[] {
   try {
-    const raw = localStorage.getItem(INDEX_KEY)
+    const raw = deviceStorage.getItem(INDEX_KEY)
     if (!raw) return []
     const list = JSON.parse(raw) as ProfileSummary[]
     return list.sort((a, b) => b.updatedAt - a.updatedAt)
@@ -157,12 +157,12 @@ export function loadProfileSummaries(): ProfileSummary[] {
 }
 
 function saveProfileSummaries(list: ProfileSummary[]): void {
-  localStorage.setItem(INDEX_KEY, JSON.stringify(list))
+  deviceStorage.setItem(INDEX_KEY, JSON.stringify(list))
 }
 
 export function loadProfileById(id: string): SelfProfile | null {
   try {
-    const raw = localStorage.getItem(profileKey(id))
+    const raw = deviceStorage.getItem(profileKey(id))
     if (!raw) return null
     const parsed = JSON.parse(raw) as SelfProfile
     if (!parsed.future) parsed.future = emptyFutureSelf()
@@ -190,7 +190,7 @@ export function saveProfileRecord(
   if (!profile.id) throw new Error('profile.id required')
   // 같은 ID를 다시 저장하면(백업 복원 등) 삭제 기록을 지워 부활시킨다
   removeProfileTombstone(profile.id)
-  localStorage.setItem(profileKey(profile.id), JSON.stringify(profile))
+  deviceStorage.setItem(profileKey(profile.id), JSON.stringify(profile))
 
   const summaries = loadProfileSummaries()
   const idx = summaries.findIndex((s) => s.id === profile.id)
@@ -236,8 +236,8 @@ export function updateProfilePreview(id: string, preview: string, lastMessageAt:
 
 /** 이 기기에서만 삭제 — tombstone·클라우드는 건드리지 않는다 (동기화 병합용) */
 export async function deleteProfileLocally(id: string): Promise<void> {
-  localStorage.removeItem(profileKey(id))
-  localStorage.removeItem(chatRevisionKey(id))
+  deviceStorage.removeItem(profileKey(id))
+  deviceStorage.removeItem(chatRevisionKey(id))
   clearProfilePhotos(id)
   saveProfileSummaries(loadProfileSummaries().filter((s) => s.id !== id))
   chatLoadCache.delete(id)
@@ -257,7 +257,7 @@ export function loadProfile(): SelfProfile | null {
   const summaries = loadProfileSummaries()
   if (summaries.length) return loadProfileById(summaries[0].id)
   try {
-    const raw = localStorage.getItem(LEGACY_PROFILE_KEY)
+    const raw = deviceStorage.getItem(LEGACY_PROFILE_KEY)
     return raw ? (JSON.parse(raw) as SelfProfile) : null
   } catch {
     return null
@@ -273,12 +273,12 @@ export function saveProfile(profile: SelfProfile): void {
 export function clearProfile(): void {
   const summaries = loadProfileSummaries()
   for (const s of summaries) {
-    localStorage.removeItem(profileKey(s.id))
+    deviceStorage.removeItem(profileKey(s.id))
     void deleteChatFromDb(s.id)
   }
   saveProfileSummaries([])
-  localStorage.removeItem(LEGACY_PROFILE_KEY)
-  localStorage.removeItem(LEGACY_CHAT_KEY)
+  deviceStorage.removeItem(LEGACY_PROFILE_KEY)
+  deviceStorage.removeItem(LEGACY_CHAT_KEY)
   chatLoadCache.clear()
   void clearLegacyChatDb()
 }
@@ -298,7 +298,7 @@ export function ensureMigrated(): Promise<void> {
 async function runMigration(): Promise<void> {
   if (loadProfileSummaries().length > 0) return
 
-  const legacyRaw = localStorage.getItem(LEGACY_PROFILE_KEY)
+  const legacyRaw = deviceStorage.getItem(LEGACY_PROFILE_KEY)
   if (!legacyRaw) return
 
   try {
@@ -308,7 +308,7 @@ async function runMigration(): Promise<void> {
     let messages: ChatMessage[] = await loadLegacyChatFromDb()
     if (!messages.length) {
       try {
-        const chatRaw = localStorage.getItem(LEGACY_CHAT_KEY)
+        const chatRaw = deviceStorage.getItem(LEGACY_CHAT_KEY)
         if (chatRaw) messages = JSON.parse(chatRaw) as ChatMessage[]
       } catch {
         /* ignore */
@@ -316,15 +316,15 @@ async function runMigration(): Promise<void> {
     }
 
     if (messages.length) {
-      await saveChatToDb(profile.id, messages)
+      if (!await saveChatToDb(profile.id, messages)) return
       const last = messages[messages.length - 1]
       saveProfileRecord(profile, last.content.slice(0, 80), last.timestamp)
     } else {
       saveProfileRecord(profile, undefined, profileFallbackTime(profile))
     }
 
-    localStorage.removeItem(LEGACY_PROFILE_KEY)
-    localStorage.removeItem(LEGACY_CHAT_KEY)
+    deviceStorage.removeItem(LEGACY_PROFILE_KEY)
+    deviceStorage.removeItem(LEGACY_CHAT_KEY)
     await clearLegacyChatDb()
   } catch {
     /* ignore */
@@ -338,12 +338,12 @@ async function runMigration(): Promise<void> {
 const chatLoadCache = new Map<string, Promise<ChatMessage[]>>()
 
 function chatRevisionKey(profileId: string): string {
-  return `futureme-chat-rev-${profileId}`
+  return `catchme-chat-rev-${profileId}`
 }
 
 export function getLocalChatRevision(profileId: string): number {
   try {
-    return Number(localStorage.getItem(chatRevisionKey(profileId)) || 0)
+    return Number(deviceStorage.getItem(chatRevisionKey(profileId)) || 0)
   } catch {
     return 0
   }
@@ -351,7 +351,7 @@ export function getLocalChatRevision(profileId: string): number {
 
 function setLocalChatRevision(profileId: string, ts: number): void {
   try {
-    localStorage.setItem(chatRevisionKey(profileId), String(ts))
+    deviceStorage.setItem(chatRevisionKey(profileId), String(ts))
   } catch {
     /* ignore */
   }
@@ -440,14 +440,14 @@ export function saveChat(profileId: string, messages: ChatMessage[]): void {
 
 export const BACKUP_VERSION = 1 as const
 
-export interface FutureMeBackup {
+export interface CatchMeBackup {
   version: typeof BACKUP_VERSION
   exportedAt: string
   profile: SelfProfile
   messages: ChatMessage[]
 }
 
-export function buildBackup(profile: SelfProfile, messages: ChatMessage[]): FutureMeBackup {
+export function buildBackup(profile: SelfProfile, messages: ChatMessage[]): CatchMeBackup {
   return {
     version: BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
@@ -456,20 +456,20 @@ export function buildBackup(profile: SelfProfile, messages: ChatMessage[]): Futu
   }
 }
 
-export function parseBackup(raw: string): FutureMeBackup | null {
+export function parseBackup(raw: string): CatchMeBackup | null {
   try {
-    const data = JSON.parse(raw) as Partial<FutureMeBackup>
+    const data = JSON.parse(raw) as Partial<CatchMeBackup>
     if (data.version !== BACKUP_VERSION) return null
     if (!data.profile || typeof data.profile !== 'object') return null
     if (!Array.isArray(data.messages)) return null
     if (!data.profile.name || !data.profile.completedAt) return null
-    return data as FutureMeBackup
+    return data as CatchMeBackup
   } catch {
     return null
   }
 }
 
-export async function applyBackup(backup: FutureMeBackup, targetId?: string): Promise<string> {
+export async function applyBackup(backup: CatchMeBackup, targetId?: string): Promise<string> {
   const profile = {
     ...backup.profile,
     id: targetId || backup.profile.id || crypto.randomUUID(),
@@ -490,7 +490,7 @@ export function downloadBackup(profile: SelfProfile, messages: ChatMessage[]): v
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
-  const safeName = (profile.name || 'futureme').replace(/[^\w가-힣.-]/g, '')
+  const safeName = (profile.name || 'catchme').replace(/[^\w가-힣.-]/g, '')
   a.href = url
   a.download = `catchme-backup-${safeName}-${new Date().toISOString().slice(0, 10)}.json`
   a.click()
@@ -503,7 +503,7 @@ export function downloadBackup(profile: SelfProfile, messages: ChatMessage[]): v
 
 /** 사용자가 이 기기에 직접 입력·저장한 키 */
 export function loadStoredApiKey(): string | null {
-  return localStorage.getItem(API_KEY_KEY)
+  return deviceStorage.getItem(API_KEY_KEY)
 }
 
 /** @deprecated API 호출은 resolveEffectiveApiKey() 사용 */
@@ -513,25 +513,25 @@ export function loadApiKey(): string | null {
 
 /** API 키는 이 기기에만 둔다 — 클라우드로 보내지 않는다 */
 export function saveApiKey(key: string): void {
-  localStorage.setItem(API_KEY_KEY, key)
+  deviceStorage.setItem(API_KEY_KEY, key)
 }
 
 export function loadSettingsUpdatedAt(): number {
-  return Number(localStorage.getItem(SETTINGS_UPDATED_KEY) || 0)
+  return Number(deviceStorage.getItem(SETTINGS_UPDATED_KEY) || 0)
 }
 
 export function setSettingsUpdatedAt(ts: number): void {
-  localStorage.setItem(SETTINGS_UPDATED_KEY, String(ts))
+  deviceStorage.setItem(SETTINGS_UPDATED_KEY, String(ts))
 }
 
 export function loadModel(): string | null {
-  const raw = localStorage.getItem(MODEL_KEY)
+  const raw = deviceStorage.getItem(MODEL_KEY)
   if (!raw) return null
   const resolved = resolveModel(raw)
   if (resolved !== raw.trim()) {
     saveModelLocal(resolved)
     try {
-      sessionStorage.setItem('futureme-model-migrated-from', raw.trim())
+      syncSession.setItem('catchme-model-migrated-from', raw.trim())
     } catch {
       /* ignore */
     }
@@ -543,7 +543,7 @@ export function loadModel(): string | null {
 }
 
 export function saveModelLocal(model: string): void {
-  localStorage.setItem(MODEL_KEY, resolveModel(model))
+  deviceStorage.setItem(MODEL_KEY, resolveModel(model))
 }
 
 export function saveModel(model: string): void {
@@ -575,7 +575,7 @@ export function apiKeyFingerprint(key: string): string {
 
 export function loadApiCheckCache(): ApiCheckCache | null {
   try {
-    const raw = localStorage.getItem(API_CHECK_CACHE_KEY)
+    const raw = deviceStorage.getItem(API_CHECK_CACHE_KEY)
     if (!raw) return null
     const data = JSON.parse(raw) as Partial<ApiCheckCache>
     if (
@@ -609,27 +609,27 @@ export function saveApiCheckCache(status: StoredApiCheckStatus, key: string, mod
       model: model.trim(),
       checkedAt: Date.now(),
     }
-    localStorage.setItem(API_CHECK_CACHE_KEY, JSON.stringify(entry))
+    deviceStorage.setItem(API_CHECK_CACHE_KEY, JSON.stringify(entry))
   } catch {
     /* ignore */
   }
 }
 
 export function clearApiCheckCache(): void {
-  localStorage.removeItem(API_CHECK_CACHE_KEY)
+  deviceStorage.removeItem(API_CHECK_CACHE_KEY)
 }
 
 export function resetAll(): void {
   void clearProfile()
-  localStorage.removeItem(API_KEY_KEY)
-  localStorage.removeItem(MODEL_KEY)
-  localStorage.removeItem(API_CHECK_CACHE_KEY)
+  deviceStorage.removeItem(API_KEY_KEY)
+  deviceStorage.removeItem(MODEL_KEY)
+  deviceStorage.removeItem(API_CHECK_CACHE_KEY)
 }
 
 // 온보딩 중간 진행 (새 프로필 만들 때만)
 export function saveOnboardingProgress(data: unknown): void {
   try {
-    localStorage.setItem(ONBOARDING_KEY, JSON.stringify(data))
+    deviceStorage.setItem(ONBOARDING_KEY, JSON.stringify(data))
   } catch {
     /* ignore */
   }
@@ -637,7 +637,7 @@ export function saveOnboardingProgress(data: unknown): void {
 
 export function loadOnboardingProgress<T = unknown>(): T | null {
   try {
-    const raw = localStorage.getItem(ONBOARDING_KEY)
+    const raw = deviceStorage.getItem(ONBOARDING_KEY)
     return raw ? (JSON.parse(raw) as T) : null
   } catch {
     return null
@@ -645,7 +645,7 @@ export function loadOnboardingProgress<T = unknown>(): T | null {
 }
 
 export function clearOnboardingProgress(): void {
-  localStorage.removeItem(ONBOARDING_KEY)
+  deviceStorage.removeItem(ONBOARDING_KEY)
 }
 
 export function formatListTime(ts: number): string {

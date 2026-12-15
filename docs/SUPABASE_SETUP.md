@@ -1,10 +1,10 @@
 # Catch Me — Supabase + Google / Apple 로그인 설정
 
-클라우드 동기화와 Google·Apple 로그인을 쓰려면 **TalkBack과 별도** Supabase 프로젝트를 만들고 아래 순서대로 설정하세요.
+출시 앱은 기존 Supabase 프로젝트를 유지한다. 새 개발 환경에만 아래 초기 설정을 사용한다. [운영 전환 주의 사항](./CATCHME.md)을 먼저 확인한다.
 
 ## 1. Supabase 프로젝트 만들기
 
-1. [supabase.com](https://supabase.com) → **New project** (예: `futureme`)
+1. [supabase.com](https://supabase.com) → **New project** (예: `catchme`)
 2. **SQL Editor** → `supabase/schema.sql` 내용 붙여넣고 **Run**
    - 이미 프로젝트가 있으면, 파일 맨 아래 `futureme_goal_data` 블록만 추가 실행해도 됩니다.
    - **2026-07-22 추가:** 반복 일정용 `routines` 컬럼. 이미 테이블을 만들었다면 아래 한 줄만 더 실행하세요.
@@ -45,10 +45,10 @@ App Store 제출을 위해 Google과 함께 Apple 로그인이 필요합니다.
 
 | 항목 | 값 |
 |------|-----|
-| Site URL | `https://futureme-beta.vercel.app` |
+| Site URL | `https://futureme-beta.vercel.app` (기존 인증 기본값, 전환 검증 전 유지) |
 | Redirect URLs | 아래 **모두** 추가 |
 
-예 (현재 Catch Me 프로덕션):
+기존 주소 중 아래 항목을 보존하고 전체 허용 목록은 대시보드에서 확인한다.
 - `https://futureme-beta.vercel.app`
 - `https://future-me-studio.vercel.app`
 - `http://localhost:5173`

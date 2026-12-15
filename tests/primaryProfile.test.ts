@@ -20,7 +20,7 @@ afterEach(() => {
 
 function seedSummaries(list: { id: string; name: string; updatedAt: number }[]) {
   store.set(
-    'futureme-profiles-index',
+    'catchme-profiles-index',
     JSON.stringify(list.map((s) => ({ ...s, preview: '', lastMessageAt: s.updatedAt }))),
   )
 }

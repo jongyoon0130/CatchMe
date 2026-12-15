@@ -1,3 +1,4 @@
+import { deviceStorage } from './deviceStorage'
 import type { GoalPlan, PlanCheckItem, PlanDay, GoalHierarchy } from '../types/goalPlan'
 import { getGoalAppOwnerId } from './goalAppOwner'
 import {
@@ -14,8 +15,8 @@ import { loadRoutines, type MiscRoutine } from './goalRoutines'
 import { syncTaskReminders } from './taskReminderSync'
 import { isApplyingRemoteGoalData, setApplyingRemoteGoalData } from './goalDataSyncState'
 
-const REVISION_KEY = 'futureme-goal-data-revision'
-export const GOAL_DATA_SYNC_EVENT = 'futureme-goal-data-synced'
+const REVISION_KEY = 'catchme-goal-data-revision'
+export const GOAL_DATA_SYNC_EVENT = 'catchme-goal-data-synced'
 
 export type GoalDataBundle = {
   ownerId: string
@@ -39,7 +40,7 @@ function serializeGoalData(b: GoalDataBundle): string {
 
 export function getGoalDataRevision(): number {
   try {
-    return Number(localStorage.getItem(REVISION_KEY) || 0)
+    return Number(deviceStorage.getItem(REVISION_KEY) || 0)
   } catch {
     return 0
   }
@@ -47,7 +48,7 @@ export function getGoalDataRevision(): number {
 
 export function markGoalDataRevision(ts = Date.now()): number {
   try {
-    localStorage.setItem(REVISION_KEY, String(ts))
+    deviceStorage.setItem(REVISION_KEY, String(ts))
   } catch {
     /* ignore */
   }
@@ -85,10 +86,10 @@ function routinesKey(ownerId: string): string {
 export function applyLocalGoalDataBundle(bundle: GoalDataBundle): void {
   setApplyingRemoteGoalData(true)
   try {
-    localStorage.setItem('goal-app-owner-id', bundle.ownerId)
-    localStorage.setItem(plansKey(bundle.ownerId), JSON.stringify(bundle.plans))
-    localStorage.setItem(miscKey(bundle.ownerId), JSON.stringify(bundle.miscTodos))
-    localStorage.setItem(routinesKey(bundle.ownerId), JSON.stringify(bundle.routines))
+    deviceStorage.setItem('goal-app-owner-id', bundle.ownerId)
+    deviceStorage.setItem(plansKey(bundle.ownerId), JSON.stringify(bundle.plans))
+    deviceStorage.setItem(miscKey(bundle.ownerId), JSON.stringify(bundle.miscTodos))
+    deviceStorage.setItem(routinesKey(bundle.ownerId), JSON.stringify(bundle.routines))
     writeGoalPlanSnapshot(bundle.ownerId, bundle.plans.filter((p) => p.deletedAt == null))
     markGoalDataRevision(bundle.updatedAt)
   } finally {

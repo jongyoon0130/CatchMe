@@ -62,7 +62,7 @@ export interface NativeAlarmFiredEvent {
   source?: string
 }
 
-export interface FutureMeAlarmPlugin {
+export interface CatchMeAlarmPlugin {
   getStatus(): Promise<NativeAlarmStatus>
   syncAlarms(options: {
     alarms: NativeAlarmRecord[]
@@ -123,4 +123,4 @@ export interface FutureMeAlarmPlugin {
   ): Promise<{ remove: () => void }>
 }
 
-export const NATIVE_ALARM_FIRED_EVENT = 'futureme-native-alarm-fired'
+export const NATIVE_ALARM_FIRED_EVENT = 'catchme-native-alarm-fired'

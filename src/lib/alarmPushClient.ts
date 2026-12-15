@@ -66,7 +66,7 @@ export async function getLockScreenAlarmStatus(): Promise<LockScreenAlarmStatus>
     } catch (e) {
       pushSubscriptionOnServer = false
       const msg = e instanceof Error ? e.message : String(e)
-      if (/futureme_push_subscriptions|does not exist|42P01/i.test(msg)) {
+      if (/(?:catchme|futureme)_push_subscriptions|does not exist|42P01/i.test(msg)) {
         infraError = '서버 DB에 푸시 테이블이 없어요 (Supabase SQL 설정 필요)'
       }
     }

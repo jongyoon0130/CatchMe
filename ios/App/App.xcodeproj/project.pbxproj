@@ -10,9 +10,11 @@
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
 		504EC3081FED79650016851F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504EC3071FED79650016851F /* AppDelegate.swift */; };
-		FM260401A1B2C3D4E5F60718 /* FutureMeAlarmIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = FM260401B2C3D4E5F6071829 /* FutureMeAlarmIntents.swift */; };
-		FM260402A1B2C3D4E5F60719 /* futureme_silent.wav in Resources */ = {isa = PBXBuildFile; fileRef = FM260402B2C3D4E5F607182A /* futureme_silent.wav */; };
-		FM260403A1B2C3D4E5F6071A /* futureme_silent.caf in Resources */ = {isa = PBXBuildFile; fileRef = FM260403B2C3D4E5F607182B /* futureme_silent.caf */; };
+		CA260401A1B2C3D4E5F60718 /* CatchMeAlarmIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA260401B2C3D4E5F6071829 /* CatchMeAlarmIntents.swift */; };
+		CA260402A1B2C3D4E5F60719 /* catchme_silent.wav in Resources */ = {isa = PBXBuildFile; fileRef = CA260402B2C3D4E5F607182A /* catchme_silent.wav */; };
+		CB260402A1B2C3D4E5F60719 /* futureme_silent.wav in Resources */ = {isa = PBXBuildFile; fileRef = CB260402B2C3D4E5F607182A /* futureme_silent.wav */; };
+		CA260403A1B2C3D4E5F6071A /* catchme_silent.caf in Resources */ = {isa = PBXBuildFile; fileRef = CA260403B2C3D4E5F607182B /* catchme_silent.caf */; };
+		CB260403A1B2C3D4E5F6071A /* futureme_silent.caf in Resources */ = {isa = PBXBuildFile; fileRef = CB260403B2C3D4E5F607182B /* futureme_silent.caf */; };
 		504EC30D1FED79650016851F /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30B1FED79650016851F /* Main.storyboard */; };
 		504EC30F1FED79650016851F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
@@ -25,9 +27,11 @@
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		504EC3071FED79650016851F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		FM260401B2C3D4E5F6071829 /* FutureMeAlarmIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FutureMeAlarmIntents.swift; sourceTree = "<group>"; };
-		FM260402B2C3D4E5F607182A /* futureme_silent.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = futureme_silent.wav; sourceTree = "<group>"; };
-		FM260403B2C3D4E5F607182B /* futureme_silent.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = futureme_silent.caf; sourceTree = "<group>"; };
+		CA260401B2C3D4E5F6071829 /* CatchMeAlarmIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatchMeAlarmIntents.swift; sourceTree = "<group>"; };
+		CA260402B2C3D4E5F607182A /* catchme_silent.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = catchme_silent.wav; sourceTree = "<group>"; };
+		CB260402B2C3D4E5F607182A /* futureme_silent.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = futureme_silent.wav; sourceTree = "<group>"; };
+		CA260403B2C3D4E5F607182B /* catchme_silent.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = catchme_silent.caf; sourceTree = "<group>"; };
+		CB260403B2C3D4E5F607182B /* futureme_silent.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = futureme_silent.caf; sourceTree = "<group>"; };
 		504EC30C1FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		504EC30E1FED79650016851F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		504EC3111FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
@@ -83,9 +87,11 @@
 				F59E6DDE30211442007D7BC4 /* App.entitlements */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
-				FM260401B2C3D4E5F6071829 /* FutureMeAlarmIntents.swift */,
-				FM260402B2C3D4E5F607182A /* futureme_silent.wav */,
-				FM260403B2C3D4E5F607182B /* futureme_silent.caf */,
+				CA260401B2C3D4E5F6071829 /* CatchMeAlarmIntents.swift */,
+				CA260402B2C3D4E5F607182A /* catchme_silent.wav */,
+				CB260402B2C3D4E5F607182A /* futureme_silent.wav */,
+				CA260403B2C3D4E5F607182B /* catchme_silent.caf */,
+				CB260403B2C3D4E5F607182B /* futureme_silent.caf */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -174,8 +180,10 @@
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
-				FM260402A1B2C3D4E5F60719 /* futureme_silent.wav in Resources */,
-				FM260403A1B2C3D4E5F6071A /* futureme_silent.caf in Resources */,
+				CA260402A1B2C3D4E5F60719 /* catchme_silent.wav in Resources */,
+				CB260402A1B2C3D4E5F60719 /* futureme_silent.wav in Resources */,
+				CA260403A1B2C3D4E5F6071A /* catchme_silent.caf in Resources */,
+				CB260403A1B2C3D4E5F6071A /* futureme_silent.caf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -223,7 +231,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
-				FM260401A1B2C3D4E5F60718 /* FutureMeAlarmIntents.swift in Sources */,
+				CA260401A1B2C3D4E5F60718 /* CatchMeAlarmIntents.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

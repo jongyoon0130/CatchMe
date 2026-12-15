@@ -1,3 +1,4 @@
+import { cloudTable } from '../_shared/cloudTable.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3.6.7'
 
@@ -107,7 +108,7 @@ async function sendPushToSubs(
       const status = (e as { statusCode?: number })?.statusCode
       if ((status === 404 || status === 410) && userId && subRow.endpoint) {
         await admin
-          .from('futureme_push_subscriptions')
+          .from(cloudTable('push_subscriptions'))
           .delete()
           .eq('user_id', userId)
           .eq('endpoint', subRow.endpoint)
@@ -138,7 +139,7 @@ Deno.serve(async (req) => {
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   const vapidPublic = Deno.env.get('VAPID_PUBLIC_KEY')
   const vapidPrivate = Deno.env.get('VAPID_PRIVATE_KEY')
-  const vapidEmail = Deno.env.get('VAPID_EMAIL') || 'mailto:alarm@futureme.app'
+  const vapidEmail = Deno.env.get('VAPID_EMAIL') || DEFAULT_ORIGIN + "/support.html"
 
   if (!supabaseUrl || !serviceKey || !vapidPublic || !vapidPrivate) {
     return new Response(JSON.stringify({ ok: false, reason: 'missing_env' }), {
@@ -158,7 +159,7 @@ Deno.serve(async (req) => {
 
   if (testUserId) {
     const { data: subs, error: subErr } = await admin
-      .from('futureme_push_subscriptions')
+      .from(cloudTable('push_subscriptions'))
       .select('user_id, endpoint, subscription')
       .eq('user_id', testUserId)
       .eq('enabled', true)
@@ -182,9 +183,9 @@ Deno.serve(async (req) => {
     })
     const url = buildAlarmUrl(origin, params)
     const payload = JSON.stringify({
-      title: 'Catch Me — 잠금 알람 테스트',
+      title: 'Catch Me. — 잠금 알람 테스트',
       body: '탭하면 따라치기 화면이 열려요',
-      tag: `futureme-test-${Date.now()}`,
+      tag: `catchme-test-${Date.now()}`,
       url,
       alarm: { alarmId: 'test', dateKey, time: '00:00', label: '테스트', phrase: params.get('phrase') },
     })
@@ -196,7 +197,7 @@ Deno.serve(async (req) => {
   }
 
   const { data: alarmRows, error: alarmErr } = await admin
-    .from('futureme_alarm_data')
+    .from(cloudTable('alarm_data'))
     .select('user_id, alarms, dismiss_phrases, alarm_settings, timezone')
   if (alarmErr) {
     return new Response(JSON.stringify({ ok: false, error: alarmErr.message }), {
@@ -208,7 +209,7 @@ Deno.serve(async (req) => {
   let sent = 0
   const now = new Date()
   const { data: allSubs } = await admin
-    .from('futureme_push_subscriptions')
+    .from(cloudTable('push_subscriptions'))
     .select('endpoint')
     .eq('enabled', true)
 
@@ -234,7 +235,7 @@ Deno.serve(async (req) => {
     if (!due.length) continue
 
     const { data: subs } = await admin
-      .from('futureme_push_subscriptions')
+      .from(cloudTable('push_subscriptions'))
       .select('user_id, endpoint, subscription')
       .eq('user_id', row.user_id)
       .eq('enabled', true)
@@ -242,7 +243,7 @@ Deno.serve(async (req) => {
 
     for (const alarm of due) {
       const dedup = { user_id: row.user_id, alarm_id: alarm.id, date_key: dateKey, alarm_time: alarm.time }
-      const { error: insErr } = await admin.from('futureme_alarm_push_sent').insert({
+      const { error: insErr } = await admin.from(cloudTable('alarm_push_sent')).insert({
         ...dedup,
         sent_at: Date.now(),
       })
@@ -263,7 +264,7 @@ Deno.serve(async (req) => {
       const url = buildAlarmUrl(origin, params)
       const payload = JSON.stringify({
         title: alarm.label || '알람',
-        body: phrase ? '다짐을 따라 쳐야 꺼져요 — Catch Me' : '알람 — Catch Me',
+        body: phrase ? '다짐을 따라 쳐야 꺼져요 — Catch Me.' : '알람 — Catch Me.',
         tag: `clock:${dateKey}:${alarm.id}:${alarm.time}`,
         url,
         alarm: { alarmId: alarm.id, dateKey, time: alarm.time, label: alarm.label, phrase },
@@ -276,7 +277,7 @@ Deno.serve(async (req) => {
   if (!stats.hhmm) stats.hhmm = localParts('Asia/Seoul', now).hhmm
 
   try {
-    await admin.from('futureme_alarm_cron_heartbeat').upsert({
+    await admin.from(cloudTable('alarm_cron_heartbeat')).upsert({
       id: 1,
       last_run_at: Date.now(),
       last_sent: sent,

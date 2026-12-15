@@ -1,3 +1,4 @@
+import { syncSession } from '../lib/deviceStorage'
 import {
   createContext,
   useCallback,
@@ -33,12 +34,12 @@ type AuthContextValue = {
 const SYNC_MIN_INTERVAL_MS = 5 * 60 * 1000 // 자동 전체 동기화 최소 간격 (5분)
 
 function lastSyncKey(userId: string): string {
-  return `futureme_last_full_sync_${userId}`
+  return `catchme_last_full_sync_${userId}`
 }
 
 function getLastFullSyncAt(userId: string): number {
   try {
-    return Number(sessionStorage.getItem(lastSyncKey(userId)) || 0)
+    return Number(syncSession.getItem(lastSyncKey(userId)) || 0)
   } catch {
     return 0
   }
@@ -46,7 +47,7 @@ function getLastFullSyncAt(userId: string): number {
 
 function markFullSyncAt(userId: string): void {
   try {
-    sessionStorage.setItem(lastSyncKey(userId), String(Date.now()))
+    syncSession.setItem(lastSyncKey(userId), String(Date.now()))
   } catch {
     /* ignore */
   }

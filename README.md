@@ -2,6 +2,8 @@
 
 # Catch Me.
 
+[개발 환경과 이전 호환성](docs/CATCHME.md)
+
 **5년 뒤의 나와 대화하고, 그 대화에서 나온 다짐을 목표 · 할 일 · 알람으로 옮기는 iOS 앱**
 
 [![App Store](https://img.shields.io/badge/App_Store-출시_완료-0D96F6?style=flat-square&logo=apple&logoColor=white)](https://apps.apple.com/kr/app/id6798162633)
@@ -10,7 +12,6 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-F05138?style=flat-square&logo=swift&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-399_passing-3FCF8E?style=flat-square)
 
 **[App Store에서 받기](https://apps.apple.com/kr/app/id6798162633)** · [지원](https://future-me-studio.vercel.app/support.html) · [개인정보 처리방침](https://future-me-studio.vercel.app/privacy.html)
 
@@ -48,7 +49,7 @@ React로 만든 웹앱을 **Capacitor로 감싼 iOS 앱**이고, 서버는 **Sup
 
 ```
 ┌─ iOS 앱 ─────────────────────────────────────────────┐
-│  Capacitor WebView            futureme-alarm (Swift) │
+│  Capacitor WebView            catchme-alarm (Swift) │
 │  React 19 · TypeScript   ↔    AlarmKit · App Intents │
 └──────────────────────────┬───────────────────────────┘
                            │  로그인 토큰(JWT)
@@ -79,7 +80,7 @@ Catch Me.
 │
 ├── ios/                  Xcode 프로젝트 (Capacitor)
 ├── plugins/
-│   └── futureme-alarm/     직접 만든 Swift 알람 플러그인 (AlarmKit)
+│   └── catchme-alarm/     직접 만든 Swift 알람 플러그인 (AlarmKit)
 │
 ├── supabase/
 │   ├── functions/          Edge Functions — AI 프록시, 계정 삭제, 푸시
@@ -91,7 +92,7 @@ Catch Me.
 ├── docs/                 상세 문서 ↓
 │
 ├── index.html            채팅 화면 진입점
-└── goals.html            플래너 화면 진입점
+└── vercel.json           지원 및 개인정보 페이지만 배포
 ```
 
 ### 코드 둘러보기
@@ -103,7 +104,7 @@ Catch Me.
 | [`src/types/self.ts`](src/types/self.ts) | 데이터 모델. **여기서 시작**하면 나머지가 빨리 읽힙니다 |
 | [`src/lib/selfEngine.ts`](src/lib/selfEngine.ts) | `buildSystemPrompt` — 페르소나가 만들어지는 핵심 |
 | [`src/lib/geminiApiKey.ts`](src/lib/geminiApiKey.ts) | 흩어진 AI 키 조달을 한 지점으로 모은 설계 |
-| [`plugins/futureme-alarm/.../AlarmKitBridge.swift`](plugins/futureme-alarm/ios/Sources/FutureMeAlarmPlugin/AlarmKitBridge.swift) | 네이티브 알람 브릿지 |
+| [`plugins/catchme-alarm/.../AlarmKitBridge.swift`](plugins/catchme-alarm/ios/Sources/CatchMeAlarmPlugin/AlarmKitBridge.swift) | 네이티브 알람 브릿지 |
 | [`src/lib/syncOrchestrator.ts`](src/lib/syncOrchestrator.ts) | 로컬 ↔ 클라우드 병합 규칙 |
 
 > 주석은 "무엇을 하는지"가 아니라 **왜 이렇게 했는지, 무엇을 시도했다가 실패했는지**를 적는 규칙으로 썼습니다. 설계 의도를 보시려면 주석을 함께 읽어 주세요.
@@ -113,11 +114,10 @@ Catch Me.
 ## 직접 실행해보기
 
 ```bash
-bun install
-cp .env.example .env     # Supabase를 쓰려면 값 입력 (로그인 없이도 동작합니다)
+bun install --frozen-lockfile
+# Supabase 설정이 필요하면 .env.example을 참고해 로컬 환경 변수를 추가합니다.
 
-bun run dev              # 플래너 화면부터
-bun run dev:chat         # 채팅 화면부터
+bun run dev              # 앱 미리보기
 bun test                 # 테스트
 ```
 
