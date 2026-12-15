@@ -1,5 +1,4 @@
-[project]
-id = "future-me-studio"
+project_id = "catchme"
 
 [functions.alarm-push]
 verify_jwt = false
@@ -8,4 +7,13 @@ verify_jwt = false
 # 위 alarm-push가 false라서, 안 적어두면 이것도 그런 줄 알기 쉽다.
 # 여기를 false로 하면 인터넷 아무나 우리 Gemini 키를 쓸 수 있다.
 [functions.gemini]
+verify_jwt = true
+
+[functions.push-tick]
+verify_jwt = false
+
+[functions.push-send]
+verify_jwt = true
+
+[functions.delete-account]
 verify_jwt = true

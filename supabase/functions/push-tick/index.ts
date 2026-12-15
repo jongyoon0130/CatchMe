@@ -1,3 +1,4 @@
+import { cloudTable } from '../_shared/cloudTable.ts'
 // ---------------------------------------------------------------------------
 // 알림 2-b — 시계. pg_cron이 매분 이 함수를 부른다.
 //
@@ -61,7 +62,7 @@ Deno.serve(async (req) => {
   const db = createClient(url, serviceKey)
 
   const { data: subs, error: subsErr } = await db
-    .from('futureme_push_subscriptions')
+    .from(cloudTable('push_subscriptions'))
     .select('endpoint, user_id, subscription, timezone')
     .eq('enabled', true)
 
@@ -79,7 +80,7 @@ Deno.serve(async (req) => {
 
     // 이 사용자의 "지금 이 분"에 울릴 예약
     const { data: due, error: dueErr } = await db
-      .from('futureme_reminders')
+      .from(cloudTable('reminders'))
       .select('item_id, kind, label, goal_title')
       .eq('user_id', sub.user_id)
       .eq('fire_date', now.date)
@@ -98,7 +99,7 @@ Deno.serve(async (req) => {
       // **키에 endpoint(기기)가 들어가야 한다.** 이게 빠지면 이 루프가 기기별로 도는데
       // 첫 기기가 (사용자,날짜,할일,종류)로 기록을 남기는 순간, 같은 사용자의 다른 기기가
       // 같은 키로 충돌해 건너뛰어진다 → 다기기 사용자에게 한 대만 알림이 간다.
-      const { error: sentErr } = await db.from('futureme_push_sent').insert({
+      const { error: sentErr } = await db.from(cloudTable('push_sent')).insert({
         user_id: sub.user_id,
         endpoint: sub.endpoint,
         fire_date: now.date,
@@ -110,7 +111,7 @@ Deno.serve(async (req) => {
 
       // **메시지는 title에 넣는다.** 아이폰은 title은 확실히 띄우지만 body는 payload가
       // event.data로 안 오면 통째로 사라진다(제목만, 본문 빈칸). 실제 문구를 title에 두면
-      // 그 경우에도 내용이 보이고, title이 'Catch Me'로 안 떨어지니 도달 여부 진단도 된다.
+      // 그 경우에도 내용이 보이고, title이 'Catch Me.'로 안 떨어지니 도달 여부 진단도 된다.
       const goal = (r.goal_title ?? '').trim()
       const payload = JSON.stringify({
         title:
@@ -119,7 +120,7 @@ Deno.serve(async (req) => {
             : `${r.label}, 잘 끝났어? 기록해두자`,
         body: goal, // 어느 목표의 할 일인지 (렌더되면 둘째 줄로, 안 되면 생략)
         url: '/',
-        tag: `futureme-${r.item_id}-${r.kind}`,
+        tag: `catchme-${r.item_id}-${r.kind}`,
       })
 
       try {
@@ -134,9 +135,9 @@ Deno.serve(async (req) => {
         // 죽은 주소면 그 기기 구독만 삭제. 보낸 기록도 그 기기 것만 지워서, 주소를
         // 다시 받으면 재발송되게 (다른 기기 기록은 건드리지 않는다 — endpoint로 특정)
         if (status === 404 || status === 410) {
-          await db.from('futureme_push_subscriptions').delete().eq('endpoint', sub.endpoint)
+          await db.from(cloudTable('push_subscriptions')).delete().eq('endpoint', sub.endpoint)
           await db
-            .from('futureme_push_sent')
+            .from(cloudTable('push_sent'))
             .delete()
             .eq('endpoint', sub.endpoint)
             .eq('fire_date', now.date)

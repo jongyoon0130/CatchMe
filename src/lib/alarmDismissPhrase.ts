@@ -1,3 +1,4 @@
+import { deviceStorage } from './deviceStorage'
 import type { ClockAlarmTrigger } from './clockAlarmEngine'
 import { phraseFullyMatched } from './alarmDismissMatch'
 
@@ -10,7 +11,7 @@ export interface AlarmDismissPhrase {
   source: 'ai' | 'fallback' | 'manual'
 }
 
-const STORAGE_PREFIX = 'futureme-alarm-dismiss-'
+const STORAGE_PREFIX = 'catchme-alarm-dismiss-'
 
 /**
  * 알람 단위 "고정 문구"의 dateKey.
@@ -25,7 +26,7 @@ function storageKey(alarmId: string, dateKey: string): string {
 
 function readRecord(alarmId: string, dateKey: string): AlarmDismissPhrase | null {
   try {
-    const raw = localStorage.getItem(storageKey(alarmId, dateKey))
+    const raw = deviceStorage.getItem(storageKey(alarmId, dateKey))
     if (!raw) return null
     const data = JSON.parse(raw) as AlarmDismissPhrase
     if (!data?.phrase?.trim() || !data.alarmId || !data.dateKey) return null
@@ -60,7 +61,7 @@ export function loadDismissPhrase(alarmId: string, dateKey: string): AlarmDismis
 export function saveDismissPhrase(record: AlarmDismissPhrase): void {
   const phrase = normalizeDismissPhrase(record.phrase)
   if (!phrase) return
-  localStorage.setItem(
+  deviceStorage.setItem(
     storageKey(record.alarmId, record.dateKey),
     JSON.stringify({ ...record, phrase }),
   )
@@ -73,10 +74,9 @@ export function saveDismissPhrase(record: AlarmDismissPhrase): void {
 export function loadAllDismissPhrases(): AlarmDismissPhrase[] {
   const out: AlarmDismissPhrase[] = []
   try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i)
+    for (const key of deviceStorage.keys()) {
       if (!key?.startsWith(STORAGE_PREFIX)) continue
-      const raw = localStorage.getItem(key)
+      const raw = deviceStorage.getItem(key)
       if (!raw) continue
       const data = JSON.parse(raw) as AlarmDismissPhrase
       if (!data?.phrase?.trim() || !data.alarmId || !data.dateKey) continue

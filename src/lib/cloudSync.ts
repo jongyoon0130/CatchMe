@@ -1,3 +1,4 @@
+import { cloudTable } from './cloudTables'
 import type { ChatMessage, SelfProfile } from '../types/self'
 import type { ProfilePhotos } from './profilePhotos'
 import { supabase, isSupabaseConfigured } from './supabase'
@@ -135,7 +136,7 @@ export async function pushProfileToCloud(
   const ctx = requireClient()
   if (!ctx) return
 
-  const { error } = await ctx.client.from('futureme_profiles').upsert(
+  const { error } = await ctx.client.from(cloudTable('profiles')).upsert(
     {
       id: profile.id,
       user_id: ctx.userId,
@@ -164,7 +165,7 @@ export async function pushChatToCloud(
     updatedAt ??
     (messages.length > 0 ? messages[messages.length - 1].timestamp : Date.now())
 
-  const { error } = await ctx.client.from('futureme_chats').upsert(
+  const { error } = await ctx.client.from(cloudTable('chats')).upsert(
     {
       profile_id: profileId,
       user_id: ctx.userId,
@@ -199,13 +200,13 @@ export async function pushGoalDataToCloud(payload: GoalDataPayload): Promise<voi
   }
 
   let { error } = await ctx.client
-    .from('futureme_goal_data')
+    .from(cloudTable('goal_data'))
     .upsert({ ...base, routines: payload.routines }, { onConflict: 'user_id' })
 
   // 컬럼이 없는 옛 프로젝트에서는 반복 일정만 빼고 나머지는 계속 동기화한다
   if (isMissingRoutinesColumn(error)) {
     console.info('[CatchMe/Cloud] routines 컬럼 없음 — 반복 일정 빼고 동기화 (SUPABASE_SETUP.md 참고)')
-    ;({ error } = await ctx.client.from('futureme_goal_data').upsert(base, { onConflict: 'user_id' }))
+    ;({ error } = await ctx.client.from(cloudTable('goal_data')).upsert(base, { onConflict: 'user_id' }))
   }
 
   if (error) {
@@ -218,7 +219,7 @@ export async function pushGoalDataToCloud(payload: GoalDataPayload): Promise<voi
 export async function fetchRemoteGoalData(userId: string): Promise<RemoteGoalDataRow | null> {
   if (!supabase) return null
   const { data, error } = await supabase
-    .from('futureme_goal_data')
+    .from(cloudTable('goal_data'))
     // routines 컬럼이 없는 프로젝트에서도 깨지지 않게 * 로 받는다
     .select('*')
     .eq('user_id', userId)
@@ -231,7 +232,7 @@ export async function pushAlarmDataToCloud(payload: AlarmDataPayload): Promise<v
   const ctx = await resolveSyncClient()
   if (!ctx) throw new Error('로그인이 필요해요')
 
-  const { error } = await ctx.client.from('futureme_alarm_data').upsert(
+  const { error } = await ctx.client.from(cloudTable('alarm_data')).upsert(
     {
       user_id: ctx.userId,
       alarms: payload.alarms,
@@ -252,7 +253,7 @@ export async function pushAlarmDataToCloud(payload: AlarmDataPayload): Promise<v
 export async function fetchRemoteAlarmData(userId: string): Promise<RemoteAlarmDataRow | null> {
   if (!supabase) return null
   const { data, error } = await supabase
-    .from('futureme_alarm_data')
+    .from(cloudTable('alarm_data'))
     .select('alarms, dismiss_phrases, alarm_settings, timezone, updated_at')
     .eq('user_id', userId)
     .maybeSingle()
@@ -268,7 +269,7 @@ export async function upsertPushSubscriptionToCloud(
   if (!ctx) throw new Error('로그인이 필요해요')
   if (!subscription.endpoint) throw new Error('푸시 구독 정보가 없어요')
 
-  const { error } = await ctx.client.from('futureme_push_subscriptions').upsert(
+  const { error } = await ctx.client.from(cloudTable('push_subscriptions')).upsert(
     {
       user_id: ctx.userId,
       endpoint: subscription.endpoint,
@@ -289,7 +290,7 @@ export async function upsertPushSubscriptionToCloud(
 export async function fetchAlarmCronHeartbeat(): Promise<{ last_run_at: number; last_sent: number; last_hhmm: string } | null> {
   if (!supabase) return null
   const { data, error } = await supabase
-    .from('futureme_alarm_cron_heartbeat')
+    .from(cloudTable('alarm_cron_heartbeat'))
     .select('last_run_at, last_sent, last_hhmm')
     .eq('id', 1)
     .maybeSingle()
@@ -300,7 +301,7 @@ export async function fetchAlarmCronHeartbeat(): Promise<{ last_run_at: number; 
 export async function fetchRemotePushSubscriptions(userId: string): Promise<RemotePushSubscriptionRow[]> {
   if (!supabase) return []
   const { data, error } = await supabase
-    .from('futureme_push_subscriptions')
+    .from(cloudTable('push_subscriptions'))
     .select('endpoint, subscription, timezone, enabled, updated_at')
     .eq('user_id', userId)
     .eq('enabled', true)
@@ -318,16 +319,16 @@ export async function tombstoneProfileInCloud(profileId: string, deletedAt: numb
 
   const tombstone: CloudProfileTombstone = { __deleted: true, deletedAt }
   const { error: chatError } = await ctx.client
-    .from('futureme_chats')
+    .from(cloudTable('chats'))
     .delete()
     .eq('user_id', ctx.userId)
     .eq('profile_id', profileId)
   const { error: photosError } = await ctx.client
-    .from('futureme_profile_photos')
+    .from(cloudTable('profile_photos'))
     .delete()
     .eq('user_id', ctx.userId)
     .eq('profile_id', profileId)
-  const { error: profileError } = await ctx.client.from('futureme_profiles').upsert(
+  const { error: profileError } = await ctx.client.from(cloudTable('profiles')).upsert(
     {
       id: profileId,
       user_id: ctx.userId,
@@ -347,7 +348,7 @@ export async function tombstoneProfileInCloud(profileId: string, deletedAt: numb
 
 function isMissingProfilePhotosTable(error: { message?: string } | null): boolean {
   if (!error) return false
-  return /futureme_profile_photos/i.test(error.message ?? '') && /relation|schema cache|does not exist/i.test(error.message ?? '')
+  return /(?:catchme|futureme)_profile_photos/i.test(error.message ?? '') && /relation|schema cache|does not exist/i.test(error.message ?? '')
 }
 
 export async function pushSettingsToCloud(payload: SettingsCloudPayload): Promise<void> {
@@ -360,7 +361,7 @@ export async function pushSettingsToCloud(payload: SettingsCloudPayload): Promis
     updated_at: payload.updatedAt ?? Date.now(),
   }
 
-  const { error } = await ctx.client.from('futureme_settings').upsert(row, { onConflict: 'user_id' })
+  const { error } = await ctx.client.from(cloudTable('settings')).upsert(row, { onConflict: 'user_id' })
 
   if (error) {
     noteCloudPushFailure()
@@ -377,7 +378,7 @@ export async function pushProfilePhotosToCloud(
   const ctx = requireClient()
   if (!ctx) return
 
-  const { error } = await ctx.client.from('futureme_profile_photos').upsert(
+  const { error } = await ctx.client.from(cloudTable('profile_photos')).upsert(
     {
       profile_id: profileId,
       user_id: ctx.userId,
@@ -388,7 +389,7 @@ export async function pushProfilePhotosToCloud(
   )
 
   if (isMissingProfilePhotosTable(error)) {
-    console.info('[CatchMe/Cloud] futureme_profile_photos 테이블 없음 — 사진 동기화 생략 (migration 참고)')
+    console.info('[CatchMe/Cloud] profile_photos 테이블 없음 — 사진 동기화 생략 (migration 참고)')
     return
   }
 
@@ -402,7 +403,7 @@ export async function pushProfilePhotosToCloud(
 export async function fetchRemoteProfiles(userId: string): Promise<RemoteProfileRow[]> {
   if (!supabase) return []
   const { data, error } = await supabase
-    .from('futureme_profiles')
+    .from(cloudTable('profiles'))
     .select('id, profile_data, preview, updated_at')
     .eq('user_id', userId)
   if (error) throw error
@@ -412,7 +413,7 @@ export async function fetchRemoteProfiles(userId: string): Promise<RemoteProfile
 export async function fetchRemoteChats(userId: string): Promise<RemoteChatRow[]> {
   if (!supabase) return []
   const { data, error } = await supabase
-    .from('futureme_chats')
+    .from(cloudTable('chats'))
     .select('profile_id, messages, updated_at')
     .eq('user_id', userId)
   if (error) throw error
@@ -422,7 +423,7 @@ export async function fetchRemoteChats(userId: string): Promise<RemoteChatRow[]>
 export async function fetchRemoteSettings(userId: string): Promise<RemoteSettingsRow | null> {
   if (!supabase) return null
   const { data, error } = await supabase
-    .from('futureme_settings')
+    .from(cloudTable('settings'))
     .select('gemini_model, updated_at')
     .eq('user_id', userId)
     .maybeSingle()
@@ -433,7 +434,7 @@ export async function fetchRemoteSettings(userId: string): Promise<RemoteSetting
 export async function fetchRemoteProfilePhotos(userId: string): Promise<RemoteProfilePhotosRow[]> {
   if (!supabase) return []
   const { data, error } = await supabase
-    .from('futureme_profile_photos')
+    .from(cloudTable('profile_photos'))
     .select('profile_id, photos, updated_at')
     .eq('user_id', userId)
   if (error) {

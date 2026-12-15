@@ -1,7 +1,8 @@
+import { deviceStorage } from './deviceStorage'
 import type { GoalMotivationAnswers, GoalPlan } from '../types/goalPlan'
 import { isRoutinePlan, migrateRoutineIntake } from './goalRoutineEngine'
 
-const PLAN_KEY_PREFIXES = ['goal-plans-', 'futureme-goal-plans-'] as const
+const PLAN_KEY_PREFIXES = ['goal-plans-', 'catchme-goal-plans-'] as const
 
 function parsePlans(raw: string | null): GoalPlan[] {
   if (!raw) return []
@@ -39,10 +40,9 @@ function collectTitleArchive(): Map<string, GoalMotivationAnswers> {
   const byTitle = new Map<string, GoalMotivationAnswers>()
   if (typeof localStorage === 'undefined') return byTitle
 
-  for (let i = 0; i < localStorage.length; i++) {
-    const storageKey = localStorage.key(i)
+  for (const storageKey of deviceStorage.keys()) {
     if (!storageKey || !PLAN_KEY_PREFIXES.some((p) => storageKey.startsWith(p))) continue
-    for (const plan of parsePlans(localStorage.getItem(storageKey))) {
+    for (const plan of parsePlans(deviceStorage.getItem(storageKey))) {
       const title = plan.title?.trim()
       if (!title || motivationScore(plan.motivation) === 0) continue
       byTitle.set(title, mergeMotivationAnswers(byTitle.get(title), plan.motivation)!)
@@ -56,10 +56,9 @@ export function collectMotivationArchive(): Map<string, GoalMotivationAnswers> {
   const byId = new Map<string, GoalMotivationAnswers>()
   if (typeof localStorage === 'undefined') return byId
 
-  for (let i = 0; i < localStorage.length; i++) {
-    const storageKey = localStorage.key(i)
+  for (const storageKey of deviceStorage.keys()) {
     if (!storageKey || !PLAN_KEY_PREFIXES.some((p) => storageKey.startsWith(p))) continue
-    for (const plan of parsePlans(localStorage.getItem(storageKey))) {
+    for (const plan of parsePlans(deviceStorage.getItem(storageKey))) {
       if (motivationScore(plan.motivation) === 0) continue
       byId.set(plan.id, mergeMotivationAnswers(byId.get(plan.id), plan.motivation)!)
     }

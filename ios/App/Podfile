@@ -14,7 +14,7 @@ def capacitor_pods
   pod 'CapacitorCommunityAppleSignIn', :path => '../../node_modules/@capacitor-community/apple-sign-in'
   pod 'CapacitorApp', :path => '../../node_modules/@capacitor/app'
   pod 'CapacitorBrowser', :path => '../../node_modules/@capacitor/browser'
-  pod 'FuturemeAlarm', :path => '../../node_modules/futureme-alarm'
+  pod 'CatchmeAlarm', :path => '../../node_modules/catchme-alarm'
 end
 
 target 'App' do

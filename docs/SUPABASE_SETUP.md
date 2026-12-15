@@ -1,10 +1,10 @@
 # Catch Me — Supabase + Google / Apple 로그인 설정
 
-클라우드 동기화와 Google·Apple 로그인을 쓰려면 **TalkBack과 별도** Supabase 프로젝트를 만들고 아래 순서대로 설정하세요.
+출시 앱은 기존 Supabase 프로젝트를 유지한다. 새 개발 환경에만 아래 초기 설정을 사용한다. [운영 전환 주의 사항](./CATCHME.md)을 먼저 확인한다.
 
 ## 1. Supabase 프로젝트 만들기
 
-1. [supabase.com](https://supabase.com) → **New project** (예: `futureme`)
+1. [supabase.com](https://supabase.com) → **New project** (예: `catchme`)
 2. **SQL Editor** → `supabase/schema.sql` 내용 붙여넣고 **Run**
    - 이미 프로젝트가 있으면, 파일 맨 아래 `futureme_goal_data` 블록만 추가 실행해도 됩니다.
    - **2026-07-22 추가:** 반복 일정용 `routines` 컬럼. 이미 테이블을 만들었다면 아래 한 줄만 더 실행하세요.
@@ -45,14 +45,23 @@ App Store 제출을 위해 Google과 함께 Apple 로그인이 필요합니다.
 
 | 항목 | 값 |
 |------|-----|
-| Site URL | `https://futureme-beta.vercel.app` |
-| Redirect URLs | 아래 **모두** 추가 |
+| Site URL | `https://future-me-studio.vercel.app` (2026년 12월 16일부터 CatchMe 운영 기본값) |
+| Redirect URLs | 기존 운영 허용 목록 7개 유지. 아래는 호환에 필요한 일부 주소다. |
 
-예 (현재 Catch Me 프로덕션):
+전체 허용 목록은 대시보드에서 확인한다. 일부 주소만으로 덮어쓰지 않는다.
+
 - `https://futureme-beta.vercel.app`
 - `https://future-me-studio.vercel.app`
 - `http://localhost:5173`
 - `app.futureme.studio://auth/callback` ← **iOS/Android Capacitor OAuth**
+
+[Supabase의 기본 주소 처리](https://supabase.com/docs/guides/auth/redirect-urls)에 따라 명시한 복귀 주소가 허용되면 그 주소를 사용한다. iOS의 Google 로그인은 기존 앱 스킴을 사용한다. Apple 네이티브 로그인은 기존 번들 ID와 Supabase 콜백으로 인증한다. 구 Mac 앱과 웹은 `futureme-beta.vercel.app`을 직접 열고 그 주소로 돌아간다. 이 도메인은 기존 Vercel 배포에 남겨 뒀다.
+
+전환 전후 Google·Apple 인증 시작과 취소 시 복귀 경로를 확인했다. 실기기에서 기존 계정 로그인, 세션 재개, 이전 데이터 표시와 동기화는 별도 확인이 필요하다. 지원 전용 HTML로 운영 루트를 교체하면 인증 응답을 처리할 수 없다.
+
+### 기본 주소 복구
+
+기본 주소로 돌아오는 흐름에 문제가 있으면 구 사이트가 같은 프로젝트에 연결돼 있고 정상 응답하는지 먼저 확인한다. 기존 운영 프로젝트의 **Authentication → URL Configuration → Site URL**만 `https://futureme-beta.vercel.app`으로 되돌린다. 허용 주소, Apple·Google 설정, 키와 세션은 그대로 유지한다. 기본 복귀와 기존 iOS 및 웹의 명시적 복귀를 각각 재검증한다.
 
 ## 4. 환경 변수
 

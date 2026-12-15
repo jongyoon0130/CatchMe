@@ -1,3 +1,4 @@
+import { deviceStorage } from './deviceStorage'
 // ---------------------------------------------------------------------------
 // 반복 일정(루틴) — "매주 화·목 운동"을 한 번만 등록하면 그 날마다 할 일이 생긴다.
 //
@@ -37,7 +38,7 @@ function storageKey(profileId: string): string {
 
 export function loadRoutines(profileId: string): MiscRoutine[] {
   try {
-    const raw = localStorage.getItem(storageKey(profileId))
+    const raw = deviceStorage.getItem(storageKey(profileId))
     if (!raw) return []
     const list = JSON.parse(raw) as MiscRoutine[]
     return Array.isArray(list) ? list.map(normalizeRoutine) : []
@@ -47,7 +48,7 @@ export function loadRoutines(profileId: string): MiscRoutine[] {
 }
 
 export function saveRoutines(profileId: string, routines: MiscRoutine[]): void {
-  localStorage.setItem(storageKey(profileId), JSON.stringify(routines))
+  deviceStorage.setItem(storageKey(profileId), JSON.stringify(routines))
   if (!isApplyingRemoteGoalData()) {
     void import('./goalDataSync').then(({ scheduleGoalDataSync }) => scheduleGoalDataSync())
     void import('./taskReminderSync').then(({ scheduleTaskReminderSync }) => scheduleTaskReminderSync())

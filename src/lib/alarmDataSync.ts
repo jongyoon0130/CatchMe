@@ -1,3 +1,4 @@
+import { deviceStorage } from './deviceStorage'
 import type { AlarmDismissPhrase } from './alarmDismissPhrase'
 import { applyDismissPhrases, loadAllDismissPhrases, phraseRecordKey } from './alarmDismissPhrase'
 import {
@@ -9,8 +10,8 @@ import {
 import { loadAlarmSettings, DEFAULT_ALARM_SETTINGS, type AlarmSettings } from './alarmStore'
 import { loadUserAlarmsWithDeleted, type UserAlarm } from './userAlarms'
 
-const REVISION_KEY = 'futureme-alarm-data-revision'
-export const ALARM_DATA_SYNC_EVENT = 'futureme-alarm-data-synced'
+const REVISION_KEY = 'catchme-alarm-data-revision'
+export const ALARM_DATA_SYNC_EVENT = 'catchme-alarm-data-synced'
 
 export type AlarmDataBundle = {
   alarms: UserAlarm[]
@@ -23,7 +24,7 @@ let pushTimer: ReturnType<typeof setTimeout> | null = null
 
 export function getAlarmDataRevision(): number {
   try {
-    return Number(localStorage.getItem(REVISION_KEY) || 0)
+    return Number(deviceStorage.getItem(REVISION_KEY) || 0)
   } catch {
     return 0
   }
@@ -31,7 +32,7 @@ export function getAlarmDataRevision(): number {
 
 export function markAlarmDataRevision(ts = Date.now()): number {
   try {
-    localStorage.setItem(REVISION_KEY, String(ts))
+    deviceStorage.setItem(REVISION_KEY, String(ts))
   } catch {
     /* ignore */
   }
@@ -54,12 +55,12 @@ export function hasLocalAlarmData(): boolean {
 }
 
 export function applyLocalAlarmDataBundle(bundle: AlarmDataBundle): void {
-  localStorage.setItem('futureme-user-alarms', JSON.stringify(bundle.alarms))
-  localStorage.setItem('futureme-alarm-settings', JSON.stringify(bundle.settings))
+  deviceStorage.setItem('catchme-user-alarms', JSON.stringify(bundle.alarms))
+  deviceStorage.setItem('catchme-alarm-settings', JSON.stringify(bundle.settings))
   applyDismissPhrases(bundle.dismissPhrases)
   markAlarmDataRevision(bundle.updatedAt)
-  window.dispatchEvent(new CustomEvent('futureme-user-alarms-change'))
-  window.dispatchEvent(new CustomEvent('futureme-alarm-settings-change'))
+  window.dispatchEvent(new CustomEvent('catchme-user-alarms-change'))
+  window.dispatchEvent(new CustomEvent('catchme-alarm-settings-change'))
   window.dispatchEvent(new CustomEvent(ALARM_DATA_SYNC_EVENT))
   // 다른 기기에서 지운 알람이 이 기기의 네이티브 예약에 남아 울리지 않게 바로 재동기화
   void import('./nativeAlarm').then(({ autoSyncAlarmsToNative }) => {

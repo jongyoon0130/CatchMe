@@ -7,7 +7,7 @@ iOS 26+ **AlarmKit** 으로 시스템 알람을 스케줄합니다. Apple 사전
 | 기능 | 설명 |
 |------|------|
 | Capacitor iOS 프로젝트 | `app.futureme.studio` |
-| `FutureMeAlarm` Bridge | JS ↔ Swift — **AlarmKit** 스케줄링 |
+| `CatchMeAlarm` Bridge | JS ↔ Swift — **AlarmKit** 스케줄링 |
 | **AlarmKit** | 잠금 화면 시스템 알람 (앱 꺼도 울림) |
 | **로컬 알림 폴백** | AlarmKit 실패 시 UNNotification |
 | **따라치기 UI** | 알람 울릴 때 `alarmFired` → 오버레이 |
@@ -21,7 +21,7 @@ iOS 26+ **AlarmKit** 으로 시스템 알람을 스케줄합니다. Apple 사전
 ## 로컬 개발 (Mac)
 
 ```bash
-cd FutureMe-studio
+cd CatchMe
 bun install
 bun run build:ios
 open ios/App/App.xcworkspace

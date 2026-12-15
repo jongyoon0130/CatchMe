@@ -176,13 +176,13 @@ sequenceDiagram
 
 | 데이터 | 저장소 | 키/구조 |
 | --- | --- | --- |
-| 프로필 목록 인덱스 | localStorage | `futureme-profiles-index` |
-| 프로필 본문 | localStorage | `futureme-profile-{id}` |
-| **삭제 기록 (tombstone)** | localStorage | `futureme-profile-tombstones` (180일 후 자동 정리) |
-| Gemini 모델 선택 | localStorage + 클라우드 | `futureme-gemini-model` |
-| Gemini API 키 | **기기 안에만** (localStorage `futureme-gemini-key`) | 개발자 모드에서 넣은 개인 키 전용. 예전에는 [`settingsSync.ts`](../src/lib/settingsSync.ts)가 클라우드로 평문 동기화했으나 **제거했다** — 일반 사용자는 키를 쓰지 않고 서버 프록시로 동작한다 (§6-4) |
-| 채팅 전체 기록 | IndexedDB `futureme` | store `chat`, key = `profileId` |
-| 온보딩 중간 진행 | localStorage | `futureme-onboarding-v4` |
+| 프로필 목록 인덱스 | localStorage | `catchme-profiles-index` |
+| 프로필 본문 | localStorage | `catchme-profile-{id}` |
+| **삭제 기록 (tombstone)** | localStorage | `catchme-profile-tombstones` (180일 후 자동 정리) |
+| Gemini 모델 선택 | localStorage + 클라우드 | `catchme-gemini-model` |
+| Gemini API 키 | **기기 안에만** (localStorage `catchme-gemini-key`) | 개발자 모드에서 넣은 개인 키 전용. 예전에는 [`settingsSync.ts`](../src/lib/settingsSync.ts)가 클라우드로 평문 동기화했으나 **제거했다** — 일반 사용자는 키를 쓰지 않고 서버 프록시로 동작한다 (§6-4) |
+| 채팅 전체 기록 | IndexedDB `catchme` | store `chat`, key = `profileId` |
+| 온보딩 중간 진행 | localStorage | `catchme-onboarding-v6` |
 | 클라우드 (로그인 시) | Supabase | `futureme_profiles`, `futureme_chats`, `futureme_settings` (RLS로 본인만 접근) |
 
 ### 동기화 규칙 ([src/lib/syncOrchestrator.ts](../src/lib/syncOrchestrator.ts))
@@ -203,7 +203,7 @@ sequenceDiagram
 | 빌드 | Vite 8 |
 | 스타일 | Tailwind CSS 4 |
 | 패키지 매니저·테스트 | Bun (`bun test` 내장 러너) |
-| iOS | Capacitor 7 (iOS 26+), 자체 제작 Swift 플러그인 `futureme-alarm` |
+| iOS | Capacitor 7 (iOS 26+), 자체 제작 Swift 플러그인 `catchme-alarm` |
 | AI | Google Gemini — **Edge Function 프록시 경유** (기본 `gemini-3-flash-preview`) |
 | 로그인·DB | Supabase (Apple / Google OAuth + Postgres + RLS) |
 | 서버 로직 | Supabase Edge Functions 5개 (Deno) |
@@ -211,11 +211,10 @@ sequenceDiagram
 | CI·배포 | Xcode Cloud (main 푸시 → 자동 빌드 → App Store Connect), Vercel (정책·지원 페이지) |
 
 ```bash
-cp .env.example .env   # Supabase 쓰려면 값 입력, 로컬 전용이면 그대로 둬도 됨
+# .env.example 참고. 기존 환경 파일은 보존한다.
 bun install
-bun run dev            # 플래너 화면부터 (http://127.0.0.1:5173/goals.html)
-bun run dev:chat       # 채팅 화면부터
-bun test               # 테스트 48개 파일
+bun run dev            # 앱 미리보기 (http://127.0.0.1:5173/)
+bun test               # 전체 테스트
 bun run build          # 타입검사 + dist 생성
 bun run lint           # Oxlint
 bun run chat:eval      # AI 응답 품질 회귀 검사 (§13)
@@ -278,7 +277,7 @@ git config --global user.email "깃허브에-등록된-이메일"
 | [supabase/functions/gemini/](../supabase/functions/gemini/index.ts) | ★AI 프록시 — JWT 검증, 모델 허용 목록, 일일 쿼터 |
 | [supabase/functions/delete-account/](../supabase/functions/delete-account/index.ts) | 계정 삭제 — auth 유저 제거 후 전 테이블 연쇄 삭제 |
 | [supabase/functions/push-tick/](../supabase/functions/push-tick/index.ts) | 크론 — 보낼 알림을 찾아 `push-send`로 넘긴다 |
-| [plugins/futureme-alarm/](../plugins/futureme-alarm/ios/Sources/FutureMeAlarmPlugin) | ★자체 제작 Swift 플러그인 — AlarmKit 브릿지 (§12) |
+| [plugins/catchme-alarm/](../plugins/catchme-alarm/ios/Sources/CatchMeAlarmPlugin) | ★자체 제작 Swift 플러그인 — AlarmKit 브릿지 (§12) |
 | [eval/](../eval/) | AI 응답 품질 회귀 검사 하네스 (§13) |
 | [scripts/](../scripts/) | App Store Connect API 자동화 — 빌드 연결·제출 전 감사 (§14) |
 
@@ -329,15 +328,15 @@ git config --global user.email "깃허브에-등록된-이메일"
 
 목표한 알람은 "무음·방해금지에서도 울리고, 화면에 정지·다시알림 버튼이 뜨는" 시스템
 알람이다. 이건 로컬 알림으로는 안 되고 iOS 26의 **AlarmKit**이 필요한데, Capacitor에
-해당 플러그인이 없었다. 그래서 직접 만들었다 — [`plugins/futureme-alarm`](../plugins/futureme-alarm), Swift 1,865줄.
+해당 플러그인이 없었다. 그래서 직접 만들었다 — [`plugins/catchme-alarm`](../plugins/catchme-alarm), Swift 1,865줄.
 
 | 파일 | 역할 |
 | --- | --- |
-| [`AlarmKitBridge.swift`](../plugins/futureme-alarm/ios/Sources/FutureMeAlarmPlugin/AlarmKitBridge.swift) (758줄) | AlarmKit 스케줄링 본체. `@available(iOS 26.0, *)`로 격리하고 26.1 전용 API는 한 번 더 분기 |
-| [`FutureMeAlarmPlugin.swift`](../plugins/futureme-alarm/ios/Sources/FutureMeAlarmPlugin/FutureMeAlarmPlugin.swift) (426줄) | JS ↔ 네이티브 경계. `syncAlarms`·`stopActiveAlarm`·`refillChain` 등 **14개 메서드** 노출 |
-| [`FutureMeAlarmStorage.swift`](../plugins/futureme-alarm/ios/Sources/FutureMeAlarmPlugin/FutureMeAlarmStorage.swift) (396줄) | 앱이 죽어 있는 동안에도 유지돼야 하는 알람 상태 저장 |
-| [`TaskReminderScheduler.swift`](../plugins/futureme-alarm/ios/Sources/FutureMeAlarmPlugin/TaskReminderScheduler.swift) (117줄) | 할 일 알림 (일반 로컬 알림 경로) |
-| [`FutureMeAlarmIntents.swift`](../ios/App/App/FutureMeAlarmIntents.swift) | App Intents — 알람 화면의 정지/다시알림 버튼이 앱을 깨우지 않고 동작하게 한다 |
+| [`AlarmKitBridge.swift`](../plugins/catchme-alarm/ios/Sources/CatchMeAlarmPlugin/AlarmKitBridge.swift) (758줄) | AlarmKit 스케줄링 본체. `@available(iOS 26.0, *)`로 격리하고 26.1 전용 API는 한 번 더 분기 |
+| [`CatchMeAlarmPlugin.swift`](../plugins/catchme-alarm/ios/Sources/CatchMeAlarmPlugin/CatchMeAlarmPlugin.swift) (426줄) | JS ↔ 네이티브 경계. `syncAlarms`·`stopActiveAlarm`·`refillChain` 등 **14개 메서드** 노출 |
+| [`CatchMeAlarmStorage.swift`](../plugins/catchme-alarm/ios/Sources/CatchMeAlarmPlugin/CatchMeAlarmStorage.swift) (396줄) | 앱이 죽어 있는 동안에도 유지돼야 하는 알람 상태 저장 |
+| [`TaskReminderScheduler.swift`](../plugins/catchme-alarm/ios/Sources/CatchMeAlarmPlugin/TaskReminderScheduler.swift) (117줄) | 할 일 알림 (일반 로컬 알림 경로) |
+| [`CatchMeAlarmIntents.swift`](../ios/App/App/CatchMeAlarmIntents.swift) | App Intents — 알람 화면의 정지/다시알림 버튼이 앱을 깨우지 않고 동작하게 한다 |
 
 설계상 까다로웠던 점은 **알람이 울릴 때 앱이 실행 중이 아니라는 것**이다. 상태를 JS에
 두면 사라지므로 네이티브가 자체 저장소를 갖고, 앱이 다시 뜰 때

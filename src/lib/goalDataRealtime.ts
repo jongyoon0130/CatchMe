@@ -1,3 +1,4 @@
+import { goalRealtimeTable } from '../../supabase/functions/_shared/tables'
 // ---------------------------------------------------------------------------
 // 목표 데이터 실시간 동기화.
 //
@@ -31,7 +32,7 @@ export function startGoalDataRealtime(userId: string): void {
     .channel(`goal-data-${userId}`)
     .on(
       'postgres_changes',
-      { event: '*', schema: 'public', table: 'futureme_goal_data', filter: `user_id=eq.${userId}` },
+      { event: '*', schema: 'public', table: goalRealtimeTable, filter: `user_id=eq.${userId}` },
       (payload) => {
         // 구독 필터가 이미 이 사용자 행으로 좁혀져 있다. INSERT/UPDATE의 new 행만 반영한다
         // (DELETE는 new가 비어 있어 걸러진다).

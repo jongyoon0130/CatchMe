@@ -1,3 +1,4 @@
+import { deviceStorage } from './deviceStorage'
 export type ThemeId = 'crimson' | 'spring' | 'violet' | 'rosy' | 'cobalt' | 'neon'
 
 export type ThemeTokens = {
@@ -29,8 +30,8 @@ export type ThemePreset = {
   tokens: ThemeTokens
 }
 
-const THEME_STORAGE_KEY = 'futureme-theme'
-export const THEME_CHANGE_EVENT = 'futureme-theme-change'
+const THEME_STORAGE_KEY = 'catchme-theme'
+export const THEME_CHANGE_EVENT = 'catchme-theme-change'
 
 /** 고정 테마 — 5번 Cobalt · White (테마 선택 UI 비활성) */
 export const DEFAULT_THEME_ID: ThemeId = 'cobalt'
@@ -206,7 +207,7 @@ export function isThemeId(value: string): value is ThemeId {
 
 export function loadThemeId(): ThemeId | null {
   try {
-    const raw = localStorage.getItem(THEME_STORAGE_KEY)
+    const raw = deviceStorage.getItem(THEME_STORAGE_KEY)
     if (!raw || !isThemeId(raw)) return null
     return raw
   } catch {
@@ -224,15 +225,15 @@ export function applyTheme(id: ThemeId): void {
 }
 
 export function saveThemeId(id: ThemeId): void {
-  localStorage.setItem(THEME_STORAGE_KEY, id)
+  deviceStorage.setItem(THEME_STORAGE_KEY, id)
   applyTheme(id)
   window.dispatchEvent(new CustomEvent(THEME_CHANGE_EVENT, { detail: id }))
 }
 
-/** 앱 시작 시 — 5번 테마 ID만 고정 (비주얼은 goals.html / goal-app.css 기준) */
+/** 앱 시작 시 — 5번 테마 ID만 고정 (비주얼은 goal-app.css 기준) */
 export function initTheme(): ThemeId {
   try {
-    localStorage.setItem(THEME_STORAGE_KEY, DEFAULT_THEME_ID)
+    deviceStorage.setItem(THEME_STORAGE_KEY, DEFAULT_THEME_ID)
   } catch {
     /* ignore */
   }

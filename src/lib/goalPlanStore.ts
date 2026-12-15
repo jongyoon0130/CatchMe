@@ -1,3 +1,4 @@
+import { deviceStorage } from './deviceStorage'
 import type { GoalPlan } from '../types/goalPlan'
 import { GOAL_PLAN_TEMPLATE_VERSION } from '../types/goalPlan'
 import type { SelfProfile } from '../types/self'
@@ -10,7 +11,7 @@ import { isApplyingRemoteGoalData } from './goalDataSyncState'
 
 const CURRENT_PREFIX = 'goal-plans-'
 /** 채팅 앱 시절 저장 키 */
-const LEGACY_PREFIX = 'futureme-goal-plans-'
+const LEGACY_PREFIX = 'catchme-goal-plans-'
 
 const key = (profileId: string) => `${CURRENT_PREFIX}${profileId}`
 
@@ -42,10 +43,10 @@ function parsePlansRaw(raw: string | null): GoalPlan[] {
   }
 }
 
-/** 채팅 앱 프로필 ID — futureme-goal-plans-{id} 키 복구용 */
+/** 채팅 앱 프로필 ID — catchme-goal-plans-{id} 키 복구용 */
 function chatProfileIds(): string[] {
   try {
-    const raw = localStorage.getItem('futureme-profiles-index')
+    const raw = deviceStorage.getItem('catchme-profiles-index')
     if (!raw) return []
     const list = JSON.parse(raw) as { id?: string }[]
     if (!Array.isArray(list)) return []
@@ -61,8 +62,7 @@ function scanExternalPlanSources(excludeKey: string): GoalPlan[] {
   const seen = new Set<string>()
 
   const keysToTry = new Set<string>()
-  for (let i = 0; i < localStorage.length; i++) {
-    const storageKey = localStorage.key(i)
+  for (const storageKey of deviceStorage.keys()) {
     if (!storageKey) continue
     const fromLegacy = storageKey.startsWith(LEGACY_PREFIX)
     const fromOtherOwner = storageKey.startsWith(CURRENT_PREFIX) && storageKey !== excludeKey
@@ -73,7 +73,7 @@ function scanExternalPlanSources(excludeKey: string): GoalPlan[] {
   }
 
   for (const storageKey of keysToTry) {
-    for (const plan of parsePlansRaw(localStorage.getItem(storageKey))) {
+    for (const plan of parsePlansRaw(deviceStorage.getItem(storageKey))) {
       if (!plan?.id || seen.has(plan.id)) continue
       seen.add(plan.id)
       found.push(plan)
@@ -110,7 +110,7 @@ function needsPersistMigration(before: GoalPlan[], after: GoalPlan[]): boolean {
 
 function saveAll(profileId: string, plans: GoalPlan[]): void {
   const pruned = prunePlanTombstones(plans)
-  localStorage.setItem(key(profileId), JSON.stringify(pruned))
+  deviceStorage.setItem(key(profileId), JSON.stringify(pruned))
   writeGoalPlanSnapshot(profileId, pruned.filter(isActivePlan))
   if (!isApplyingRemoteGoalData()) {
     void import('./goalDataSync').then(({ scheduleGoalDataSync }) => scheduleGoalDataSync())
@@ -121,7 +121,7 @@ function saveAll(profileId: string, plans: GoalPlan[]): void {
 /** 구 저장소 → 현재 owner 키로 병합 (최초 1회 마이그레이션만) */
 function mergeExternalPlans(profileId: string, profile?: SelfProfile): GoalPlan[] {
   const storageKey = key(profileId)
-  const raw = localStorage.getItem(storageKey)
+  const raw = deviceStorage.getItem(storageKey)
   const current = parsePlansRaw(raw)
 
   // 이미 현재 키에 저장된 적 있으면(빈 배열 포함) 그게 정본 — legacy에서 삭제한 목표를 되살리지 않는다

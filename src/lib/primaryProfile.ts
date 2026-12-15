@@ -1,8 +1,9 @@
+import { deviceStorage } from './deviceStorage'
 // ---------------------------------------------------------------------------
 // 주 프로필 — "미래의 나는 한 명"이라는 전제를 코드 한 곳에 모은 것.
 //
-// 이 앱은 자문자답 앱(TalkBack)에서 갈라져 나오면서 채팅방을 여러 개 만들 수 있는
-// 구조를 그대로 물려받았다. 그런데 Catch Me의 "5년 뒤의 나"는 원래 한 명이고,
+// 이 앱은 초기 자문자답 앱에서 갈라져 나오면서 채팅방을 여러 개 만들 수 있는
+// 구조를 그대로 물려받았다. 그런데 Catch Me.의 "5년 뒤의 나"는 원래 한 명이고,
 // 여러 개로 갈리면 기록도 갈린다 — 미래의 나가 근거로 삼을 증거가 반으로 준다
 // (로드맵 원칙 2: 시간이 만드는 해자).
 //
@@ -12,11 +13,11 @@
 // ---------------------------------------------------------------------------
 import { loadProfileSummaries } from './storage'
 
-const PRIMARY_KEY = 'futureme-primary-profile-id'
+const PRIMARY_KEY = 'catchme-primary-profile-id'
 
 function readStored(): string | null {
   try {
-    return localStorage.getItem(PRIMARY_KEY)
+    return deviceStorage.getItem(PRIMARY_KEY)
   } catch {
     return null
   }
@@ -40,7 +41,7 @@ export function getPrimaryProfileId(): string | null {
 /** 프로필을 열 때 호출 — 그 사람이 지금의 "나"가 된다 */
 export function setPrimaryProfileId(id: string): void {
   try {
-    localStorage.setItem(PRIMARY_KEY, id)
+    deviceStorage.setItem(PRIMARY_KEY, id)
   } catch {
     /* 저장 못 해도 getPrimaryProfileId가 최근 것으로 되돌아온다 */
   }
@@ -48,7 +49,7 @@ export function setPrimaryProfileId(id: string): void {
 
 export function clearPrimaryProfileId(): void {
   try {
-    localStorage.removeItem(PRIMARY_KEY)
+    deviceStorage.removeItem(PRIMARY_KEY)
   } catch {
     /* ignore */
   }

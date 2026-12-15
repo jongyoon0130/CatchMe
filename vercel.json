@@ -1,7 +1,29 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "vite",
-  "buildCommand": "bun run build",
-  "outputDirectory": "dist",
-  "installCommand": "bun install"
+  "git": {
+    "deploymentEnabled": {
+      "main": false
+    }
+  },
+  "framework": null,
+  "buildCommand": "bun run build:support",
+  "outputDirectory": "dist-support",
+  "installCommand": "bun install --frozen-lockfile",
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/support.html",
+      "permanent": false
+    },
+    {
+      "source": "/index.html",
+      "destination": "/support.html",
+      "permanent": false
+    },
+    {
+      "source": "/goals.html",
+      "destination": "/support.html",
+      "permanent": false
+    }
+  ]
 }

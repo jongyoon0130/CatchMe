@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'bun:test'
-import { FutureMeAlarmWeb } from '../src/lib/nativeAlarm/futureMeAlarmWeb'
+import { CatchMeAlarmWeb } from '../src/lib/nativeAlarm/catchMeAlarmWeb'
 
-describe('FutureMeAlarmWeb mock', () => {
+describe('CatchMeAlarmWeb mock', () => {
   it('syncAlarms stores count', async () => {
-    const web = new FutureMeAlarmWeb()
+    const web = new CatchMeAlarmWeb()
     const result = await web.syncAlarms({
       alarms: [
         {
@@ -24,7 +24,7 @@ describe('FutureMeAlarmWeb mock', () => {
   })
 
   it('simulateAlarm returns ok', async () => {
-    const web = new FutureMeAlarmWeb()
+    const web = new CatchMeAlarmWeb()
     const result = await web.simulateAlarm({
       alarmId: 'a1',
       label: '테스트',

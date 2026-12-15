@@ -1,3 +1,5 @@
+-- Keep the physical tables for installed clients. After all base migrations,
+-- apply migrations/20261215133000_catchme_views.sql for the CatchMe API.
 -- Catch Me cloud sync schema (Supabase SQL Editor에서 실행)
 
 create table if not exists public.futureme_profiles (

@@ -1,0 +1,11 @@
+.env*
+*.p8
+**/goal-recovery-snapshot.json
+portfolio/
+app-store-screenshots/
+.tools/
+.claude/
+ios/
+dist/
+dist-support/
+supabase/.temp/

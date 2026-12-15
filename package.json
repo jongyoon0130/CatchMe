@@ -1,13 +1,12 @@
 {
-  "name": "futureme-studio",
+  "name": "catchme",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1 --open /goals.html",
-    "dev:chat": "vite --open /index.html",
+    "dev": "vite --host 127.0.0.1 --open /",
     "build": "tsc -b && vite build",
-    "sync:plugin": "rm -rf node_modules/futureme-alarm/ios && cp -R plugins/futureme-alarm/ios node_modules/futureme-alarm/ios && cp plugins/futureme-alarm/package.json plugins/futureme-alarm/FuturemeAlarm.podspec node_modules/futureme-alarm/",
+    "sync:plugin": "bun run scripts/sync-plugin.ts",
     "build:ios": "bun run build && bun run sync:plugin && bunx cap sync ios",
     "ios:open": "bunx cap open ios",
     "ios:sync": "bun run sync:plugin && bunx cap sync ios",
@@ -16,7 +15,8 @@
     "chat:eval": "bun run eval/run.ts",
     "chat:pick": "bun run eval/generate.ts",
     "preview": "vite preview",
-    "memories:preview": "bun run eval/memories.ts"
+    "memories:preview": "bun run eval/memories.ts",
+    "build:support": "bun run scripts/build-support.ts"
   },
   "dependencies": {
     "@capacitor-community/apple-sign-in": "^7.1.0",
@@ -24,7 +24,7 @@
     "@capacitor/browser": "^7.0.0",
     "@capacitor/core": "^7.0.0",
     "@supabase/supabase-js": "^2.49.8",
-    "futureme-alarm": "file:./plugins/futureme-alarm",
+    "catchme-alarm": "file:./plugins/catchme-alarm",
     "react": "^19.2.7",
     "react-dom": "^19.2.7"
   },
@@ -37,6 +37,7 @@
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.3",
+    "fake-indexeddb": "6.2.9",
     "oxlint": "^1.71.0",
     "tailwindcss": "^4.3.2",
     "typescript": "~6.0.2",

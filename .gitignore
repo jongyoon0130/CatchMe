@@ -45,3 +45,12 @@ app-store-screenshots/
 .review-frames/
 ios/App/App/config*.xml
 !ios/App/App/config.xml
+
+# Local credentials, recovery files and generated output
+*.p8
+*.p12
+*.mobileprovision
+**/goal-recovery-snapshot.json
+*me-backup-*.json
+supabase/.temp/
+dist-support/

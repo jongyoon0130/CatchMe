@@ -1,4 +1,4 @@
-/** Catch Me — circular character + clock logo */
+/** Catch Me. — circular character + clock logo */
 export const LOGO_SRC = '/logo.png?v=6'
 
 interface Props {
@@ -12,7 +12,7 @@ export function CatchMeLogo({ size = 48, className = '' }: Props) {
   return (
     <img
       src={LOGO_SRC}
-      alt="Catch Me"
+      alt="Catch Me."
       width={size}
       height={size}
       className={`shrink-0 block object-contain ${className}`}

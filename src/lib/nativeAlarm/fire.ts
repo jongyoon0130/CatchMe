@@ -5,7 +5,7 @@ import { startAlarmSoundLoop } from '../alarmSound'
 import { startRingingAlarm } from '../alarmRingingStore'
 import { loadUserAlarms } from '../userAlarms'
 import type { NativeAlarmFiredEvent } from './types'
-import { FutureMeAlarm, isNativeAlarmAvailable, simulateNativeAlarmFire } from './plugin'
+import { CatchMeAlarm, isNativeAlarmAvailable, simulateNativeAlarmFire } from './plugin'
 
 export function nativeEventToTrigger(event: NativeAlarmFiredEvent): ClockAlarmTrigger {
   return {
@@ -39,7 +39,7 @@ export function fireNativeAlarmDismissUI(event: NativeAlarmFiredEvent): void {
 export async function consumeNativePendingDismiss(): Promise<boolean> {
   if (!isNativeAlarmAvailable()) return false
   try {
-    const result = await FutureMeAlarm.getPendingDismiss()
+    const result = await CatchMeAlarm.getPendingDismiss()
     if (!result.pending) return false
     fireNativeAlarmDismissUI(result)
     return true

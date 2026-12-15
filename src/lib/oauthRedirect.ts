@@ -1,7 +1,16 @@
 import { isNativeApp } from './platform'
 
 /** iOS/Android Capacitor — Supabase OAuth 콜백 (Info.plist URL scheme과 동일) */
-export const NATIVE_OAUTH_REDIRECT = 'app.futureme.studio://auth/callback'
+const legacyCallback = 'app.futureme.studio://auth/callback'
+const catchMeCallback = 'app.catchme.studio://auth/callback'
+export const NATIVE_OAUTH_REDIRECT = import.meta.env.VITE_CATCHME_OAUTH === 'true'
+  ? catchMeCallback
+  : legacyCallback
+
+export function isNativeOAuthCallback(url: string): boolean {
+  const target = url.split(/[?#]/, 1)[0]
+  return target === legacyCallback || target === catchMeCallback
+}
 
 export function getOAuthRedirectUrl(): string {
   if (typeof window !== 'undefined' && isNativeApp()) return NATIVE_OAUTH_REDIRECT

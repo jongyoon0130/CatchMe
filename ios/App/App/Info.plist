@@ -9,7 +9,7 @@
 		<string>ko</string>
 	</array>
 	<key>CFBundleDisplayName</key>
-        <string>Catch Me</string>
+        <string>Catch Me.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -69,6 +69,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>app.futureme.studio</string>
+				<string>app.catchme.studio</string>
 			</array>
 		</dict>
 	</array>

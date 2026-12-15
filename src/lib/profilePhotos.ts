@@ -1,3 +1,4 @@
+import { deviceStorage } from './deviceStorage'
 /** 프로필 사진 — 로컬 저장 + (로그인 시) 클라우드 동기화 */
 
 export interface ProfilePhotos {
@@ -8,7 +9,7 @@ export interface ProfilePhotos {
 }
 
 function photosKey(profileId: string): string {
-  return `futureme-profile-photos-${profileId}`
+  return `catchme-profile-photos-${profileId}`
 }
 
 export function hasProfilePhotoContent(photos: ProfilePhotos): boolean {
@@ -23,12 +24,12 @@ export function profilePhotosUpdatedAt(photos: ProfilePhotos): number {
   return 0
 }
 
-export const PROFILE_PHOTOS_SYNC_EVENT = 'futureme-profile-photos-synced'
+export const PROFILE_PHOTOS_SYNC_EVENT = 'catchme-profile-photos-synced'
 
 export function loadProfilePhotos(profileId: string): ProfilePhotos {
   if (!profileId) return {}
   try {
-    const raw = localStorage.getItem(photosKey(profileId))
+    const raw = deviceStorage.getItem(photosKey(profileId))
     if (!raw) return {}
     return JSON.parse(raw) as ProfilePhotos
   } catch {
@@ -39,12 +40,12 @@ export function loadProfilePhotos(profileId: string): ProfilePhotos {
 /** 클라우드 푸시 없이 로컬만 저장 (다운로드·병합용) */
 export function clearProfilePhotos(profileId: string): void {
   if (!profileId) return
-  localStorage.removeItem(photosKey(profileId))
+  deviceStorage.removeItem(photosKey(profileId))
 }
 
 export function saveProfilePhotosLocal(profileId: string, photos: ProfilePhotos): void {
   if (!profileId) return
-  localStorage.setItem(photosKey(profileId), JSON.stringify(photos))
+  deviceStorage.setItem(photosKey(profileId), JSON.stringify(photos))
 }
 
 export function saveProfilePhotos(profileId: string, photos: ProfilePhotos): void {

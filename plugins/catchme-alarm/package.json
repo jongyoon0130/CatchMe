@@ -1,0 +1,11 @@
+{
+  "name": "catchme-alarm",
+  "version": "0.1.0",
+  "description": "CatchMe iOS AlarmKit bridge",
+  "private": true,
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { deviceStorage } from './deviceStorage'
 // ---------------------------------------------------------------------------
 // 알림 — 단계 0: "이 기기에서 알림이 뜨긴 하나"를 확인하는 데까지.
 //
@@ -29,7 +30,7 @@ import { isIosNative, isNativeApp } from './platform'
 import { APP_NAME } from './brand'
 
 const SW_URL = '/sw.js?v=8'
-const PENDING_PUSH_KEY = 'futureme-pending-push-sub'
+const PENDING_PUSH_KEY = 'catchme-pending-push-sub'
 
 function detectStandalone(): boolean {
   if (typeof window === 'undefined') return false
@@ -175,7 +176,7 @@ export async function showTestNotification(delayMs = 5000): Promise<TestNotifyRe
       body: '알림 테스트 — 여기까지 오면 성공이야.',
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
-      tag: 'futureme-test',
+      tag: 'catchme-test',
       data: { url: '/' },
     })
     return { ok: true }
@@ -280,13 +281,13 @@ export async function subscribeWebPush(forceRenew = false): Promise<PushSubscrib
         Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Seoul',
       )
       try {
-        localStorage.removeItem(PENDING_PUSH_KEY)
+        deviceStorage.removeItem(PENDING_PUSH_KEY)
       } catch {
         /* ignore */
       }
     } else {
       try {
-        localStorage.setItem(
+        deviceStorage.setItem(
           PENDING_PUSH_KEY,
           JSON.stringify({
             subscription: sub.toJSON(),
@@ -301,7 +302,7 @@ export async function subscribeWebPush(forceRenew = false): Promise<PushSubscrib
     return { ok: true }
   } catch (e) {
     const detail = e instanceof Error ? e.message : String(e)
-    if (/futureme_push_subscriptions|does not exist|42P01|42703|column.*does not exist/i.test(detail)) {
+    if (/(?:catchme|futureme)_push_subscriptions|does not exist|42P01|42703|column.*does not exist/i.test(detail)) {
       return {
         ok: false,
         reason: 'failed',
@@ -316,7 +317,7 @@ export async function subscribeWebPush(forceRenew = false): Promise<PushSubscrib
 export async function flushPendingPushSubscription(): Promise<void> {
   if (typeof localStorage === 'undefined') return
   try {
-    const raw = localStorage.getItem(PENDING_PUSH_KEY)
+    const raw = deviceStorage.getItem(PENDING_PUSH_KEY)
     if (!raw) return
     const parsed = JSON.parse(raw) as { subscription?: PushSubscriptionJSON; timezone?: string }
     if (!parsed.subscription?.endpoint) return
@@ -326,7 +327,7 @@ export async function flushPendingPushSubscription(): Promise<void> {
       parsed.subscription,
       parsed.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Seoul',
     )
-    localStorage.removeItem(PENDING_PUSH_KEY)
+    deviceStorage.removeItem(PENDING_PUSH_KEY)
   } catch {
     /* ignore */
   }
@@ -379,7 +380,7 @@ export async function enableAlarmNotifications(): Promise<{
 // ---------------------------------------------------------------------------
 
 /**
- * VAPID 공개키 — "이 알림은 Catch Me가 보낸 게 맞다"는 신분증의 공개 쪽.
+ * VAPID 공개키 — "이 알림은 Catch Me.가 보낸 게 맞다"는 신분증의 공개 쪽.
  * 앱 번들에 들어가도 되는 값이다(비밀키는 절대 안 된다 — 그건 2단계에서 서버에만).
  */
 export function readVapidPublicKey(): string | null {

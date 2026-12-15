@@ -1167,7 +1167,7 @@ function describeFutureSelf(p: SelfProfile, lite = false): string {
   return renderFutureSelfBlock(p, lite)
 }
 
-// 답변 관점 모드: Catch Me 기본 = future (미래의 나)
+// 답변 관점 모드: Catch Me. 기본 = future (미래의 나)
 export type ReplyMode = 'reflect' | 'future'
 
 const MODE_OVERLAY: Record<ReplyMode, string> = {

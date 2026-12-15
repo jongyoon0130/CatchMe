@@ -1,3 +1,4 @@
+import { cloudTable } from '../_shared/cloudTable.ts'
 // ---------------------------------------------------------------------------
 // 알림 2-a — 서버가 실제로 웹 푸시를 한 발 쏜다.
 //
@@ -117,7 +118,7 @@ Deno.serve(async (req) => {
 
   // --- 이 사용자의 켜져 있는 기기들 (RLS로 자기 것만 보인다) ---
   const { data: subs, error: subsError } = await supabase
-    .from('futureme_push_subscriptions')
+    .from(cloudTable('push_subscriptions'))
     .select('endpoint, subscription')
     .eq('enabled', true)
 
@@ -132,7 +133,7 @@ Deno.serve(async (req) => {
     title: '서버 알림 테스트 — 앱이 꺼져 있어도 도착했어',
     body: '이 둘째 줄이 보이면 본문 전달까지 정상이야.',
     url: '/',
-    tag: 'futureme-server-test',
+    tag: 'catchme-server-test',
   })
 
   // --- 응답은 지금 주고, 발송은 뒤에서 (앱을 꺼야 시험이 되니까) ---
@@ -152,7 +153,7 @@ Deno.serve(async (req) => {
 
         // 404/410 = 이 주소는 죽었다. 남겨두면 계속 실패하므로 지운다
         if (status === 404 || status === 410) {
-          await supabase.from('futureme_push_subscriptions').delete().eq('endpoint', endpoint)
+          await supabase.from(cloudTable('push_subscriptions')).delete().eq('endpoint', endpoint)
           console.log(`[push-send] 죽은 주소 삭제 …${endpoint.slice(-12)}`)
         }
       }

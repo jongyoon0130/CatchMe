@@ -7,7 +7,7 @@
 ## 빠른 설정 (CLI)
 
 ```bash
-cd FutureMe-studio
+cd CatchMe
 bunx supabase login
 cp alarm-push.env.example .env.alarm-push.local
 # VAPID: bunx web-push generate-vapid-keys
@@ -37,7 +37,7 @@ npx web-push generate-vapid-keys
 ## 3. Edge Function 배포
 
 ```bash
-cd FutureMe-studio
+cd CatchMe
 supabase functions deploy alarm-push --no-verify-jwt
 supabase secrets set VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_EMAIL=mailto:you@example.com ALARM_CRON_SECRET=...
 ```
