@@ -1,26 +1,20 @@
-# 알람 푸시 (잠금 화면) 설정
+# 웹 푸시로 알람 보내기
 
-앱이 꺼져 있거나 잠금 화면일 때 알람을 보내려면 **Supabase Edge Function + 웹 푸시**가 필요합니다.
+이 문서는 웹 앱에서 푸시를 설정하는 경우에만 사용합니다. iPhone 앱의 시스템 알람은 [AlarmKit 설정](IOS_NATIVE_ALARM.md)에서 시작하세요.
 
-**Vercel `future-me-studio`:** `VITE_VAPID_PUBLIC_KEY` 는 Production/Preview/Development에 이미 설정됨.
+## 개발 환경에서 확인할 사항
 
-## 빠른 설정 (CLI)
+[설정 스크립트](../../scripts/setup-alarm-push.sh)는 Supabase 프로젝트를 연결하고, 대기 중인 DB 마이그레이션을 적용하고, 비밀값을 등록한 뒤 서버 함수를 배포합니다. 기존 프로젝트에서 실행하기 전에 대상과 변경 범위를 확인하세요.
 
-```bash
-cd CatchMe
-bunx supabase login
-cp alarm-push.env.example .env.alarm-push.local
-# VAPID: bunx web-push generate-vapid-keys
-# SUPABASE_PROJECT_REF = Dashboard URL의 project ref
-nano .env.alarm-push.local
-./scripts/setup-alarm-push.sh
-```
+1. 저장소 루트에서 [환경 변수 예시](alarm-push.env.example)를 `.env.alarm-push.local`로 복사한 뒤 개발용 값을 입력합니다. 기존 파일이 있는 경우 덮어쓰지 마세요.
+2. 스크립트는 파일을 읽기 전에 `SUPABASE_PROJECT_REF`를 확인합니다. 셸에 같은 개발 프로젝트 식별자를 내보내고 두 값이 같은지 확인하세요.
+3. 예약 작업은 [cron 설정](../../supabase/migrations/20260727190100_alarm_push_cron.sql)을 참고하세요. 이미 같은 작업이 있는지 확인해 중복 발송을 피하세요.
 
-그다음 `supabase/migrations/20260727190100_alarm_push_cron.sql` 을 SQL Editor에서 실행 (YOUR_PROJECT, YOUR_ALARM_CRON_SECRET 치환).
+아래 절차는 개별 구성 요소를 직접 확인할 때 사용합니다.
 
 ## 1. SQL 실행 (수동)
 
-Supabase SQL Editor에서 `supabase/schema.sql` **맨 아래 알람·푸시 블록**을 실행하세요.
+[알람 테이블 변경 이력](../../supabase/migrations/20260727190000_alarm_push.sql)이 이미 적용되었는지 확인하세요.
 
 ## 2. VAPID 키 생성
 

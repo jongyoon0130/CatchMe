@@ -21,8 +21,7 @@ iOS 26+ **AlarmKit** 으로 시스템 알람을 스케줄합니다. Apple 사전
 ## 로컬 개발 (Mac)
 
 ```bash
-cd CatchMe
-bun install
+bun install --frozen-lockfile
 bun run build:ios
 open ios/App/App.xcworkspace
 ```

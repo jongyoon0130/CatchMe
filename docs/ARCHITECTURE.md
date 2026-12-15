@@ -1,12 +1,8 @@
 # Catch Me — 상세 설계 문서
 
-> **먼저 [README](../README.md)를 보세요.** 이 문서는 그다음에 읽는 상세 설명입니다.
->
-> **다루는 내용:** 온보딩 질문을 왜 이렇게 짰는지, AI가 어떻게 "미래의 나"처럼 말하는지,
-> 데이터를 어떻게 저장하고 동기화하는지, 네이티브 알람과 출시 과정은 어떻게 만들었는지
->
-> **대상:** 코드를 직접 고치거나 설계 판단의 근거를 확인하려는 사람
-> **최종 업데이트:** 2026-08-23
+[앱 소개](../README.md) · [기능별 코드](../src/README.md) · [개발 환경](CONTRIBUTING.md) · [업데이트와 호환성](CATCHME.md)
+
+이 문서는 온보딩 답변이 대화에 반영되는 원리, 기기 간 동기화와 알람 구현을 설명합니다. 2026년 8월에 작성한 설계 기록을 바탕으로 현재 화면 흐름과 개발 경로를 정리했습니다. 운영 설정과 업데이트 조건은 [iOS 개발 안내](CATCHME.md)를 기준으로 확인하세요.
 
 ---
 
@@ -17,7 +13,7 @@
 - 사람의 의지는 날마다 흔들린다 → **이미 그 길을 지나온 5년 뒤의 나**가 북돋아준다
 - 예언·점쟁이가 아니라, "그때는 나도 그랬는데, 지나와 보니 —" 톤의 **경험자**
 - 프로필(채팅방)은 **한 개만 새로 만들 수 있다** ([`primaryProfile.ts`](../src/lib/primaryProfile.ts)의 `canCreateProfile`). 자료구조는 여러 개를 담지만 정책상 하나로 묶었다
-- **AI 키는 사용자가 넣지 않는다.** 로그인만 하면 서버 프록시가 대신 부른다 (§6-4)
+- **기본 AI 경로**에서는 로그인한 사용자를 대신해 서버가 모델을 호출한다 (§6-4)
 - Apple / Google 로그인 시 **클라우드 동기화**, 로그인 없이도 로컬 전용으로 동작
 - 알람은 iOS 26 **AlarmKit**을 쓰는 자체 제작 네이티브 플러그인으로 동작 (§12)
 
@@ -45,24 +41,23 @@
 
 ```mermaid
 flowchart TD
-    A[앱 실행] --> B{Supabase 설정?}
-    B -->|없음| C[프로필 목록 — 로컬 전용]
-    B -->|있음| L[Apple / Google 로그인] --> S[클라우드 동기화] --> C
-    C --> D[+ 새 프로필]
-    C --> E[기존 프로필 탭]
-    D --> F[온보딩 약 38단계]
-    F --> G[SelfProfile 생성]
-    G --> H[채팅 화면]
-    E --> H
-    H --> I[사용자가 먼저 말함]
-    I --> J[Gemini — 미래의 나 응답]
-    J --> H
-    H --> K[설정: 알림 / 백업 / 계정 삭제]
-    H --> P[내 플래너: 목표 / 오늘 / 이번 주]
-    P --> R[완료 회고 → 미래의 나 맥락]
-    H --> M[← 목록]
-    M --> C
+    A[앱 실행] --> B{Supabase 설정}
+    B -->|없음| H[홈 달력과 계획표]
+    B -->|있음| L[세션 확인 또는 로그인]
+    L --> S[계정 데이터 동기화] --> H
+    H --> G[목표와 루틴 관리]
+    H --> C[채팅 탭]
+    C -->|처음| O[온보딩] --> T[미래의 나와 대화]
+    C -->|기존 프로필| T
+    T -->|메시지 선택| D[제목과 날짜 확인]
+    D -->|추가| H
+    G -. 진행 상황 .-> T
+    H --> R[알람 탭]
+    R --> N[Swift 플러그인과 AlarmKit]
+    H --> P[프로필 탭]
 ```
+
+[App.tsx](../src/App.tsx)가 로그인과 탭 상태를 연결한다. 채팅에서 계획표로 보내는 경로는 [chatToPlan.ts](../src/lib/chatToPlan.ts), 진행 상황을 AI 대화에서 읽는 경로는 [goalPlanBridge.ts](../src/lib/goalPlanBridge.ts)에 있다.
 
 **중요한 UX 결정**
 
@@ -166,9 +161,9 @@ sequenceDiagram
 개인 키는 **개발자 모드**(설정 제목 7회 연속 탭)에서만 넣을 수 있고, 넣으면 프록시보다
 우선한다. 일반 사용자에게는 키 입력 UI 자체가 보이지 않는다.
 
-**이 설계는 회귀 테스트로 고정돼 있다.** `tests/apiKeyStaysOnDevice.test.ts`,
-`tests/aiProxyRequest.test.ts`(요청 본문 어디에도 `AIza`가 없음을 단정),
-`tests/aiProxyRouting.test.ts`가 키 유출 경로를 다시 열지 못하게 막는다.
+**이 설계는 회귀 테스트로 고정돼 있다.** `tests/ai/apiKeyStaysOnDevice.test.ts`,
+`tests/ai/aiProxyRequest.test.ts`(요청 본문 어디에도 `AIza`가 없음을 단정),
+`tests/ai/aiProxyRouting.test.ts`가 키 유출 경로를 다시 열지 못하게 막는다.
 
 ---
 
@@ -208,80 +203,16 @@ sequenceDiagram
 | 로그인·DB | Supabase (Apple / Google OAuth + Postgres + RLS) |
 | 서버 로직 | Supabase Edge Functions 5개 (Deno) |
 | 푸시 | Web Push (VAPID) + `push-tick` 크론 |
-| CI·배포 | Xcode Cloud (main 푸시 → 자동 빌드 → App Store Connect), Vercel (정책·지원 페이지) |
+| 빌드·배포 | [iOS 빌드](CATCHME.md) · [지원 페이지 빌드](../scripts/build-support.ts) · [App Store Connect 도구](../scripts/README.md) |
 
-```bash
-# .env.example 참고. 기존 환경 파일은 보존한다.
-bun install
-bun run dev            # 앱 미리보기 (http://127.0.0.1:5173/)
-bun test               # 전체 테스트
-bun run build          # 타입검사 + dist 생성
-bun run lint           # Oxlint
-bun run chat:eval      # AI 응답 품질 회귀 검사 (§13)
-```
-
-**iOS 빌드**
-
-```bash
-bun run build:ios      # 웹 빌드 + 플러그인 동기화 + cap sync ios
-bun run ios:open       # Xcode 열기
-```
-
-- Supabase·로그인 설정: [docs/SUPABASE_SETUP.md](SUPABASE_SETUP.md)
-- **AI는 로그인만 하면 동작한다** — 키 입력이 필요 없다 (§6-4)
-- 로컬(localhost)과 배포 URL의 로컬 데이터는 분리된다 — 옮기려면 로그인 동기화 또는 백업 JSON
-
-### ⚠️ 커밋 전에 git 이메일부터 (Vercel 배포가 막힌다)
-
-새 컴퓨터에서 `user.email`을 안 정해두면 git이 `이름@맥북이름.local` 같은 가짜 주소를
-자동으로 만들어 쓴다. 그 커밋이 main에 올라가면 **Vercel이 배포를 거부한다**
-("commit author email is not valid"). 클론하자마자 한 번 설정해두면 된다.
-
-```bash
-git config --global user.name "이름"
-git config --global user.email "깃허브에-등록된-이메일"
-```
-
-이메일은 **GitHub 계정에 등록·인증된 주소**여야 한다 (GitHub → Settings → Emails).
-공개하기 싫으면 같은 화면의 `...@users.noreply.github.com` 주소를 쓰면 된다.
-
----
+[로컬 실행과 테스트](CONTRIBUTING.md)에서 필요한 환경만 선택한다. 공개 웹의 루트는 현재 인증 응답을 받는다. [Vercel 설정](../vercel.json)에서 `main`의 자동 배포를 꺼 두었으므로 운영 로그인 경로를 확인한 뒤에만 배포를 재개한다.
 
 ## 9. 주요 파일 지도
 
-| 파일 | 역할 |
-| --- | --- |
-| [src/App.tsx](../src/App.tsx) | 화면 전환: 목록 ↔ 온보딩 ↔ 채팅, 동기화 배너 |
-| [src/types/self.ts](../src/types/self.ts) | 데이터 모델 (SelfProfile, FutureSelfProfile) ★먼저 읽기 |
-| [src/lib/onboardingConfig.ts](../src/lib/onboardingConfig.ts) | 온보딩 질문 정의 — 핵심/심화 2단 (질문 수정은 여기) |
-| [src/lib/personaModel.ts](../src/lib/personaModel.ts) | ★페르소나 구조화: facet×tier, 충실도, 빈 곳 추천, 프롬프트 렌더링 |
-| [src/lib/selfEngine.ts](../src/lib/selfEngine.ts) | 프롬프트 조립, Gemini 호출, 말투 분석, 답변 후처리 ★핵심 |
-| [src/lib/geminiApiKey.ts](../src/lib/geminiApiKey.ts) | ★AI 자격 조달 단일 지점 (프록시 vs 개인 키), 개발자 모드 |
-| [src/lib/aiProxy.ts](../src/lib/aiProxy.ts) | 프록시 주소·요청 조립 (순수 함수로 분리해 테스트 가능) |
-| [src/lib/plannerStore.ts](../src/lib/plannerStore.ts) | 플래너: 목표·마일스톤·작업·회고 (순수 함수) |
-| [src/lib/planSuggestionEngine.ts](../src/lib/planSuggestionEngine.ts) | 목표 → 이번 주 행동 AI 초안 (JSON 검증 포함) |
-| [src/components/planner/PlannerScreen.tsx](../src/components/planner/PlannerScreen.tsx) | 플래너 화면: 오늘/이번 주/목표 탭 |
-| [src/lib/storage.ts](../src/lib/storage.ts) | localStorage CRUD, tombstone, 백업, 구버전 마이그레이션 |
-| [src/lib/chatDb.ts](../src/lib/chatDb.ts) | IndexedDB 채팅 기록 |
-| [src/lib/cloudSync.ts](../src/lib/cloudSync.ts) | Supabase 읽기/쓰기 + tombstone 행 |
-| [src/lib/syncOrchestrator.ts](../src/lib/syncOrchestrator.ts) | 로컬↔클라우드 병합 규칙 |
-| [src/lib/syncStatus.ts](../src/lib/syncStatus.ts) | 클라우드 저장 실패 상태 (UI 배너용) |
-| [src/lib/chatReplyPlan.ts](../src/lib/chatReplyPlan.ts) | 어떤 메시지에 답할지·재시도 계획 |
-| [src/lib/growthStore.ts](../src/lib/growthStore.ts) | 지난 기록(고민/작은 행동/메모) 정리 — 새로 쌓지는 않는다 |
-| [src/lib/chatToPlan.ts](../src/lib/chatToPlan.ts) | 채팅 메시지 → 계획표 확인 카드 초안 |
-| [src/lib/goalRoutines.ts](../src/lib/goalRoutines.ts) | 반복 일정(루틴) — 요일 규칙 + 2주치 자동 생성 |
-| [src/components/chat/ChatScreen.tsx](../src/components/chat/ChatScreen.tsx) | 채팅 UI, API 호출, 설정, 백업 |
-| [src/components/onboarding/ChatOnboarding.tsx](../src/components/onboarding/ChatOnboarding.tsx) | 온보딩 대화 UI |
-| [tests/](../tests/) | bun test 48개 파일 — 응답 계획·tombstone 병합·**키 유출 방지** |
-| [supabase/schema.sql](../supabase/schema.sql) | DB 테이블 + RLS 정책 |
-| [supabase/functions/gemini/](../supabase/functions/gemini/index.ts) | ★AI 프록시 — JWT 검증, 모델 허용 목록, 일일 쿼터 |
-| [supabase/functions/delete-account/](../supabase/functions/delete-account/index.ts) | 계정 삭제 — auth 유저 제거 후 전 테이블 연쇄 삭제 |
-| [supabase/functions/push-tick/](../supabase/functions/push-tick/index.ts) | 크론 — 보낼 알림을 찾아 `push-send`로 넘긴다 |
-| [plugins/catchme-alarm/](../plugins/catchme-alarm/ios/Sources/CatchMeAlarmPlugin) | ★자체 제작 Swift 플러그인 — AlarmKit 브릿지 (§12) |
-| [eval/](../eval/) | AI 응답 품질 회귀 검사 하네스 (§13) |
-| [scripts/](../scripts/) | App Store Connect API 자동화 — 빌드 연결·제출 전 감사 (§14) |
-
-**읽는 순서 추천 (신규 개발자):** §3 흐름 → `types/self.ts` → `onboardingConfig.ts` → `selfEngine.ts`의 `buildSystemPrompt` → `ChatScreen.tsx` → `storage.ts`+`syncOrchestrator.ts`
+- [화면에서 구현과 테스트까지](../src/README.md)에서 수정할 화면을 찾는다.
+- [기능별 로직](../src/lib/README.md)에서 데이터 처리, 저장, 인증 함수의 위치를 확인한다.
+- [서버와 데이터](../supabase/README.md)에서 앱과 연결된 서버 함수 및 테이블을 확인한다.
+- [테스트 실행](../tests/README.md)과 [빌드·출시 도구](../scripts/README.md)에서 명령별 실행 범위를 확인한다.
 
 ---
 
@@ -303,7 +234,7 @@ git config --global user.email "깃허브에-등록된-이메일"
 
 ## 11. 한계 & 다음 단계
 
-> 상세 계획: [docs/ROADMAP.md](ROADMAP.md) — 페르소나 × 플래너 로드맵과 우선순위
+> 상세 계획: [초기 로드맵](archive/ROADMAP.md) — 페르소나 × 플래너 로드맵과 우선순위
 
 **해결됨**
 
@@ -317,7 +248,6 @@ git config --global user.email "깃허브에-등록된-이메일"
 | 현재 한계 | 방향 |
 | --- | --- |
 | 채팅 병합이 프로필 단위 (동시 편집 시 한쪽 유실) | 메시지 단위 병합 |
-| 플래너와 대화의 연결이 아직 단방향 위주 | 완료 회고→대화 공급, 채팅 행동→플래너 승격 (P1) |
 | AI 계획 초안이 사용자 리듬을 모름 | 완료율·미룸 데이터를 제안 프롬프트에 반영 (P1) |
 | localStorage 용량(~5MB) 한계 | 프로필 본문도 IndexedDB로 이전 |
 | 알람이 iOS 26+ 전용 (AlarmKit) | 하위 버전은 로컬 알림으로 대체 경로 제공 |
@@ -328,14 +258,14 @@ git config --global user.email "깃허브에-등록된-이메일"
 
 목표한 알람은 "무음·방해금지에서도 울리고, 화면에 정지·다시알림 버튼이 뜨는" 시스템
 알람이다. 이건 로컬 알림으로는 안 되고 iOS 26의 **AlarmKit**이 필요한데, Capacitor에
-해당 플러그인이 없었다. 그래서 직접 만들었다 — [`plugins/catchme-alarm`](../plugins/catchme-alarm), Swift 1,865줄.
+해당 플러그인이 없었다. 그래서 직접 만들었다 — [`plugins/catchme-alarm`](../plugins/catchme-alarm).
 
 | 파일 | 역할 |
 | --- | --- |
-| [`AlarmKitBridge.swift`](../plugins/catchme-alarm/ios/Sources/CatchMeAlarmPlugin/AlarmKitBridge.swift) (758줄) | AlarmKit 스케줄링 본체. `@available(iOS 26.0, *)`로 격리하고 26.1 전용 API는 한 번 더 분기 |
-| [`CatchMeAlarmPlugin.swift`](../plugins/catchme-alarm/ios/Sources/CatchMeAlarmPlugin/CatchMeAlarmPlugin.swift) (426줄) | JS ↔ 네이티브 경계. `syncAlarms`·`stopActiveAlarm`·`refillChain` 등 **14개 메서드** 노출 |
-| [`CatchMeAlarmStorage.swift`](../plugins/catchme-alarm/ios/Sources/CatchMeAlarmPlugin/CatchMeAlarmStorage.swift) (396줄) | 앱이 죽어 있는 동안에도 유지돼야 하는 알람 상태 저장 |
-| [`TaskReminderScheduler.swift`](../plugins/catchme-alarm/ios/Sources/CatchMeAlarmPlugin/TaskReminderScheduler.swift) (117줄) | 할 일 알림 (일반 로컬 알림 경로) |
+| [`AlarmKitBridge.swift`](../plugins/catchme-alarm/ios/Sources/CatchMeAlarmPlugin/AlarmKitBridge.swift) | AlarmKit 스케줄링 본체. `@available(iOS 26.0, *)`로 격리하고 26.1 전용 API는 한 번 더 분기 |
+| [`CatchMeAlarmPlugin.swift`](../plugins/catchme-alarm/ios/Sources/CatchMeAlarmPlugin/CatchMeAlarmPlugin.swift) | JS ↔ 네이티브 경계. `syncAlarms`·`stopActiveAlarm`·`refillChain` 등의 메서드 노출 |
+| [`CatchMeAlarmStorage.swift`](../plugins/catchme-alarm/ios/Sources/CatchMeAlarmPlugin/CatchMeAlarmStorage.swift) | 앱이 죽어 있는 동안에도 유지돼야 하는 알람 상태 저장 |
+| [`TaskReminderScheduler.swift`](../plugins/catchme-alarm/ios/Sources/CatchMeAlarmPlugin/TaskReminderScheduler.swift) | 할 일 알림 (일반 로컬 알림 경로) |
 | [`CatchMeAlarmIntents.swift`](../ios/App/App/CatchMeAlarmIntents.swift) | App Intents — 알람 화면의 정지/다시알림 버튼이 앱을 깨우지 않고 동작하게 한다 |
 
 설계상 까다로웠던 점은 **알람이 울릴 때 앱이 실행 중이 아니라는 것**이다. 상태를 JS에
@@ -359,18 +289,18 @@ git config --global user.email "깃허브에-등록된-이메일"
 
 ---
 
-## 14. 출시 — 심사와 제출 자동화 ([scripts/](../scripts/))
+## 14. 출시 — 심사와 제출 자동화 ([scripts/app-store/](../scripts/app-store/))
 
 App Store Connect의 제출 준비를 손으로 하면 빠뜨리는 항목이 생기고, 그게 곧 반려로
 돌아온다. 그래서 API로 확인·처리하는 스크립트를 만들었다.
 
 | 스크립트 | 역할 |
 | --- | --- |
-| [`asc-client.ts`](../scripts/asc-client.ts) | 공통 인증 — `.p8` 키로 JWT 생성, 만료 시 자동 갱신 |
-| [`asc-submission-audit.ts`](../scripts/asc-submission-audit.ts) | **제출 전 감사** — 빌드·스크린샷·설명·연령등급·심사정보·가격을 훑어 차단 항목을 뽑는다 |
-| [`asc-await-build.ts`](../scripts/asc-await-build.ts) | Xcode Cloud 빌드 완료까지 대기 → 수출 규정 면제 처리 → 버전에 연결 |
-| [`asc-export-compliance.ts`](../scripts/asc-export-compliance.ts) | 암호화 면제(`usesNonExemptEncryption=false`) 설정 |
-| [`asc-xcode-cloud.ts`](../scripts/asc-xcode-cloud.ts) | 워크플로 점검 (배포 대상이 `APP_STORE_ELIGIBLE`인지) 및 빌드 시작 |
+| [`asc-client.ts`](../scripts/app-store/asc-client.ts) | 공통 인증 — `.p8` 키로 JWT 생성, 만료 시 자동 갱신 |
+| [`asc-submission-audit.ts`](../scripts/app-store/asc-submission-audit.ts) | **제출 전 감사** — 빌드·스크린샷·설명·연령등급·심사정보·가격을 훑어 차단 항목을 뽑는다 |
+| [`asc-await-build.ts`](../scripts/app-store/asc-await-build.ts) | Xcode Cloud 빌드 완료까지 대기 → 수출 규정 면제 처리 → 버전에 연결 |
+| [`asc-export-compliance.ts`](../scripts/app-store/asc-export-compliance.ts) | 암호화 면제(`usesNonExemptEncryption=false`) 설정 |
+| [`asc-xcode-cloud.ts`](../scripts/app-store/asc-xcode-cloud.ts) | 워크플로 점검 (배포 대상이 `APP_STORE_ELIGIBLE`인지) 및 빌드 시작 |
 
 **실제로 겪은 반려와 해결**
 

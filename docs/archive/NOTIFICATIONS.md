@@ -1,5 +1,7 @@
 # 알림(푸시) 설계
 
+> **보관 문서** · 웹 푸시를 설계할 때 작성한 기록입니다. iOS 알람과 웹 푸시의 현재 경로는 [소스 안내](../../src/README.md)에서 확인하세요.
+
 > **목적:** "오후 7시에 시작 알림, 오후 9시에 잘 끝났냐는 알림"을 어떻게 만들지 정리한 문서.
 > **상태:** **2-b 통과 (2026-07-24)** — 시간 붙인 할 일을 저장하면 그 시각에 알림이 자동으로 온다
 > (설치·권한·주소 발급·저장·서버 발송·시계+예약까지 한 줄로 이어짐). 지금은 **3단계(제품화)** 진행 중 —
@@ -24,7 +26,7 @@
 
 ### 서버도 DB도 이미 있다 — 새로 만드는 게 아니다
 
-Catch Me는 **처음부터 Supabase 위에 올라가 있다.** 구글 로그인, 프로필·할 일이 다른 기기에서도 보이는 것 전부 Supabase가 하는 일이고, 설계도는 [supabase/schema.sql](../supabase/schema.sql)에 있다. 지금 표가 이미 4개다 — `futureme_profiles`, `futureme_chats`, `futureme_settings`, `futureme_goal_data`.
+Catch Me는 **처음부터 Supabase 위에 올라가 있다.** 구글 로그인, 프로필·할 일이 다른 기기에서도 보이는 것 전부 Supabase가 하는 일이고, 설계도는 [supabase/schema.sql](../../supabase/schema.sql)에 있다. 지금 표가 이미 4개다 — `futureme_profiles`, `futureme_chats`, `futureme_settings`, `futureme_goal_data`.
 
 그래서 이번에 하는 일은 **이미 빌려 쓰는 것 위에 세 가지를 얹는 것**이 전부다.
 

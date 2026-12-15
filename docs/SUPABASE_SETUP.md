@@ -31,7 +31,7 @@
 ## 2b. Sign in with Apple (Supabase)
 
 App Store 제출을 위해 Google과 함께 Apple 로그인이 필요합니다.  
-**상세:** [`docs/APPLE_SIGN_IN.md`](./APPLE_SIGN_IN.md)
+**상세:** [`docs/setup/APPLE_SIGN_IN.md`](setup/APPLE_SIGN_IN.md)
 
 요약:
 
@@ -67,21 +67,13 @@ App Store 제출을 위해 Google과 함께 Apple 로그인이 필요합니다.
 
 ### 로컬
 
-```bash
-cp .env.example .env
-# VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY 입력
-bun install
-bun run dev
-```
+홈과 로컬 저장만 둘러볼 때는 환경 변수 없이 실행한다. 로그인과 서버 기능을 연결할 때만 저장소 루트의 [.env.example](../.env.example)을 참고해 `.env.local`에 개발용 `VITE_SUPABASE_URL`과 `VITE_SUPABASE_ANON_KEY`를 설정하고 `bun run dev`를 다시 실행한다.
+
+개발 서버의 기본 주소는 `http://127.0.0.1:5173`이다. 로그인 후 돌아올 주소가 개발 프로젝트의 허용 목록과 일치하는지 확인한다. `localhost`와 `127.0.0.1`은 브라우저에서 별도 주소로 취급한다.
 
 ### Vercel
 
-Project → **Settings → Environment Variables**
-
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
-
-저장 후 **Redeploy**.
+현재 [지원 전용 빌드](../scripts/build-support.ts)는 로그인 응답을 처리하지 않는다. 개발 환경을 연결할 때 운영 배포나 운영 허용 목록을 변경할 필요가 없다. [운영 주소와 배포 조건](./CATCHME.md)을 확인한다.
 
 ### Xcode Cloud (iOS 앱) ← 빠뜨리기 쉬움
 
@@ -128,53 +120,16 @@ App Store Connect → **Xcode Cloud** → 워크플로 **[Edit]** → **[Environ
 서버가 **우리 키 하나**로 구글을 대신 부른다. 유저 기기에는 키가 가지 않고,
 우리도 유저 키를 갖지 않는다.
 
-### 한 번만 하는 준비
+### 별도 개발 환경의 AI 연결
 
-```bash
-# 1) 사용량 표 만들기 — Supabase SQL Editor에 붙여넣기
-#    supabase/migrations/20260812090000_ai_proxy_usage.sql 내용 전체
-
-# 2) 우리 Gemini 키를 서버에만 등록 (여기 말고는 어디에도 두지 않는다)
-bunx supabase secrets set GEMINI_API_KEY='발급받은_키'
-
-# 3) 하루 한도 (선택 — 기본 50)
-bunx supabase secrets set AI_DAILY_LIMIT='50'
-
-# 4) 함수 배포 — verify_jwt 기본값이라 로그인한 사람만 부를 수 있다
-bunx supabase functions deploy gemini
-```
-
-> ⚠️ `--no-verify-jwt` 를 붙이면 **아무나 우리 키로 AI를 쓸 수 있다.** 붙이지 말 것.
-
-### 배포됐는지 확인
-
-로그인 없이 부르면 막혀야 정상이다:
-
-```bash
-curl -s -X POST 'https://<프로젝트>.supabase.co/functions/v1/gemini' \
-  -H 'Content-Type: application/json' -d '{}' | head -c 200
-```
-
-`401` 이 나오면 성공 — 로그인한 사람만 통과한다는 뜻이다.
-
-로그인한 상태의 실제 응답까지 보려면, 앱에서 로그인한 뒤 브라우저 콘솔에서:
-
-```js
-const { data } = await window.supabase.auth.getSession()
-await fetch('https://<프로젝트>.supabase.co/functions/v1/gemini', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session.access_token}` },
-  body: JSON.stringify({ body: { contents: [{ role: 'user', parts: [{ text: '안녕' }] }] } }),
-}).then(r => r.json()).then(console.log)
-```
+1. 개발 프로젝트에 [사용량 테이블](../supabase/migrations/20260812090000_ai_proxy_usage.sql)과 [대화·이미지 구분](../supabase/migrations/20260813210000_ai_usage_by_kind.sql)이 순서대로 적용됐는지 확인한다. 서버 함수는 `consume_ai_quota`의 `p_kind` 인자를 사용한다.
+2. Supabase의 서버 함수 비밀값에 `GEMINI_API_KEY`를 설정한다. `VITE_` 환경 변수에 넣으면 앱 파일에 포함된다.
+3. [gemini 함수](../supabase/functions/gemini/index.ts)를 개발 프로젝트에 배포한다. [인증 설정](../supabase/config.toml)의 `verify_jwt = true`를 유지한다.
+4. 테스트 계정으로 로그인해 메시지를 한 번 보내고, 세션이 없는 요청은 거절되는지 확인한다. 실제 모델 호출에는 비용이 들 수 있다.
 
 ### 한도
 
-- 사람당 하루 `AI_DAILY_LIMIT` 회 (기본 50). 넘으면 429 + `PROXY_DAILY_LIMIT`
-- **채팅 한 턴 = 요청 한 건이 아니다.** 답변 외에 대화 요약·인사이트 추출이 가끔
-  따로 나가서, "하루 30턴"은 요청으로 50건쯤 된다
-- 무료 등급 한도는 **키가 아니라 구글 클라우드 프로젝트 단위**다. 유저가 늘면
-  우리 프로젝트 한도를 다 같이 나눠 쓴다
+함수의 코드 기본값은 사용자당 하루 텍스트 요청 `AI_DAILY_LIMIT` 200회, 이미지 요청 `AI_IMAGE_DAILY_LIMIT` 1회다. 환경별 설정에 따라 달라진다. 요약과 분석 요청이 추가될 수 있어 대화 횟수와 호출 횟수는 다르다.
 
 ## 6. TalkBack과 분리
 

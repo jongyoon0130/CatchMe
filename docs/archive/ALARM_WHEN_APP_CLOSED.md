@@ -1,5 +1,7 @@
 # 앱을 안 열어도 알람 울리게 하기
 
+> **보관 문서** · 웹 앱에서 백그라운드 알림을 검토했던 기록입니다. iOS 시스템 알람 구현은 [현재 AlarmKit 안내](../setup/IOS_NATIVE_ALARM.md)를 참고하세요.
+
 ## 솔직한 한 줄
 
 | 방식 | 앱 꺼도 울림 | 시계앱처럼 100% |
@@ -59,7 +61,7 @@ select * from public.futureme_alarm_cron_heartbeat;
 ## 100% 시계앱급을 원하면
 
 1. Mac + Xcode로 **Capacitor iOS 앱** 빌드
-2. Apple에 **AlarmKit entitlement** 신청 (`docs/IOS_NATIVE_ALARM.md`)
+2. Apple에 **AlarmKit entitlement** 신청 (`docs/setup/IOS_NATIVE_ALARM.md`)
 3. 승인 후 App Store / TestFlight 설치
 
 그 전까지는 네이티브 앱에서 **로컬 알림 예약**(UNCalendarNotificationTrigger)도 동기화됩니다 — PWA보다 훨씬 안정적.

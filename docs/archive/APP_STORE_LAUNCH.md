@@ -1,5 +1,7 @@
 # App Store 출시 체크리스트 (Developer 활성화 후)
 
+> **보관 문서** · 최초 등록 당시의 기록입니다. 기존 앱을 업데이트할 때는 [iOS 업데이트 안내](../CATCHME.md)를 따르세요. 앱이나 인증 프로젝트를 다시 만들면 기존 사용자와 연결되지 않습니다.
+
 순서대로 진행하세요. ✅ = 코드/문서 준비됨, 🔧 = Apple/Supabase에서 직접.
 
 ---
@@ -23,7 +25,7 @@
 1. **Keys** → **+** → Sign in with Apple
 2. `.p8` 다운로드 (한 번만!) · **Key ID** · **Team ID** 메모
 
-상세: [`APPLE_SIGN_IN.md`](./APPLE_SIGN_IN.md)
+상세: [`APPLE_SIGN_IN.md`](../setup/APPLE_SIGN_IN.md)
 
 ---
 
@@ -39,7 +41,7 @@
 | Key ID / Team ID | Apple에서 복사 |
 
 ### Redirect URLs
-기존 [운영 인증 설정](./SUPABASE_SETUP.md#3-redirect-url-supabase-auth)을 유지한다. 아래 예시로 전체 허용 목록을 교체하지 않는다.
+기존 [운영 인증 설정](../SUPABASE_SETUP.md#3-redirect-url-supabase-auth)을 유지한다. 아래 예시로 전체 허용 목록을 교체하지 않는다.
 
 ```
 https://future-me-studio.vercel.app
@@ -150,7 +152,7 @@ Without key: goals/alarms still work; chat uses limited fallback
 
 잠금 화면 **시계급** 알람 → 별도 Apple 승인 (수 주)
 
-1. [`IOS_NATIVE_ALARM.md`](./IOS_NATIVE_ALARM.md) 영문 신청문
+1. [`IOS_NATIVE_ALARM.md`](../setup/IOS_NATIVE_ALARM.md) 영문 신청문
 2. 승인 후 `CatchMeAlarmPlugin.swift` → `useAlarmKit = true`
 
 **지금 출시:** Mock 알람 + 푸시 알림으로도 가능 (설명만 과장하지 말 것)
