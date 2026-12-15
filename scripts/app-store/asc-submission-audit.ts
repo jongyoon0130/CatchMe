@@ -5,7 +5,7 @@
  *
  * Usage:
  *   ASC_KEY_ID=... ASC_ISSUER_ID=... ASC_KEY_PATH=... \
- *     bun run scripts/asc-submission-audit.ts
+ *     bun run scripts/app-store/asc-submission-audit.ts
  */
 
 import { asc, getApp } from './asc-client';

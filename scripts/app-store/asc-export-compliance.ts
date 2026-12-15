@@ -6,7 +6,7 @@
  *
  * Usage:
  *   ASC_KEY_ID=... ASC_ISSUER_ID=... ASC_KEY_PATH=... \
- *     bun run scripts/asc-export-compliance.ts [buildNumber]
+ *     bun run scripts/app-store/asc-export-compliance.ts [buildNumber]
  */
 
 import { asc, getApp } from './asc-client';

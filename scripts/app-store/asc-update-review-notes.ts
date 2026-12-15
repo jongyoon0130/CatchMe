@@ -8,7 +8,7 @@
  * Usage:
  *   ASC_KEY_ID=... ASC_ISSUER_ID=... ASC_KEY_PATH=... \
  *   ASC_DEMO_EMAIL=... ASC_DEMO_PASSWORD=... ASC_CONTACT_EMAIL=... ASC_CONTACT_PHONE=... \
- *     bun run scripts/asc-update-review-notes.ts
+ *     bun run scripts/app-store/asc-update-review-notes.ts
  */
 
 import { asc, getApp } from './asc-client';

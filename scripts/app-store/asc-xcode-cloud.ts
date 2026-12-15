@@ -10,7 +10,7 @@
  *
  * Usage:
  *   ASC_KEY_ID=... ASC_ISSUER_ID=... ASC_KEY_PATH=... \
- *     bun run scripts/asc-xcode-cloud.ts [--fix] [--start] [--raw]
+ *     bun run scripts/app-store/asc-xcode-cloud.ts [--fix] [--start] [--raw]
  */
 
 import { asc, getApp } from './asc-client';

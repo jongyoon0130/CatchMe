@@ -4,7 +4,7 @@
  * whether a build can be submitted, for working out why one is unselectable.
  *
  * Usage:
- *   ASC_KEY_ID=... ASC_ISSUER_ID=... ASC_KEY_PATH=... bun run scripts/asc-diagnose.ts
+ *   ASC_KEY_ID=... ASC_ISSUER_ID=... ASC_KEY_PATH=... bun run scripts/app-store/asc-diagnose.ts
  */
 
 import { asc, getApp } from './asc-client';
