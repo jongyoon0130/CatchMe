@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './goals/goal-app.css'
-import './index.css'
+import './styles/goal-app.css'
+import './styles/index.css'
 import './styles/aurora.css'
 import './styles/spray-theme.css' /* 로컬 미리보기 — 배포 전 제거 가능 */
 import { initTheme } from './lib/shared/themes'
@@ -13,7 +13,7 @@ import { setNativeAlarmAlertMode } from './lib/alarms/nativeAlarm/plugin'
 import App from './App'
 import { AuthProvider } from './contexts/AuthContext'
 import { AppSettingsProvider } from './contexts/AppSettingsContext'
-import { AlarmDismissProvider } from './components/alarm/AlarmDismissProvider'
+import { AlarmDismissProvider } from './components/alarms/dismiss/AlarmDismissProvider'
 
 initTheme()
 

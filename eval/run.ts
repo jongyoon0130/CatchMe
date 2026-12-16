@@ -7,11 +7,11 @@
 // tests/ 의 테스트와 다른 점: 저건 "프롬프트에 그 문장이 들어있나"만 본다.
 // 이건 **모델이 실제로 뭐라고 답했나**를 본다.
 //
-// 케이스·기준을 고치려면 eval/chatCases.ts 를 볼 것. 이 파일은 거의 만질 일이 없다.
+// 케이스·기준을 고치려면 eval/cases/chatCases.ts 를 볼 것. 이 파일은 거의 만질 일이 없다.
 // ---------------------------------------------------------------------------
 
 // 타입만 정적 import — 런타임엔 지워지므로 아래 shim보다 먼저 와도 안전하다
-import type { ChatCase } from './chatCases'
+import type { ChatCase } from './cases/chatCases'
 import type { ApiDialogueMessage } from '../src/lib/ai/selfEngine'
 
 class MemStorage implements Storage {
@@ -33,10 +33,10 @@ globalThis.window ??= {
   location: { pathname: '/index.html', search: '' },
 } as unknown as Window & typeof globalThis
 
-const { ALL_CASES, CHECKS } = await import('./chatCases')
-const { GOLD_ANSWERS } = await import('./goldAnswers')
+const { ALL_CASES, CHECKS } = await import('./cases/chatCases')
+const { GOLD_ANSWERS } = await import('./cases/goldAnswers')
 const { fetchAIResponse, DEFAULT_GEMINI_MODEL } = await import('../src/lib/ai/selfEngine')
-const { seedGoalData, makeProfile } = await import('./fixture')
+const { seedGoalData, makeProfile } = await import('./cases/fixture')
 
 async function runCase(c: ChatCase, apiKey: string, model: string): Promise<string> {
   const messages: ApiDialogueMessage[] = []

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { isBatteryDischarge } from '../../src/components/goal/GoalBatteryIcon'
+import { isBatteryDischarge } from '../../src/components/goals/shared/GoalBatteryIcon'
 
 describe('isBatteryDischarge', () => {
   it('할 일 없으면 방전 표시 안 함', () => {
