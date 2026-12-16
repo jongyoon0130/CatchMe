@@ -69,7 +69,7 @@ flowchart TD
 
 ## 4. 온보딩 — 핵심 15문항 + 심화 24문항 (2단 구조)
 
-질문 흐름은 [src/lib/profile/onboardingConfig.ts](../src/lib/profile/onboardingConfig.ts)의 `ONBOARDING_STEPS`로 정의되고, UI는 [ChatOnboarding.tsx](../src/components/onboarding/ChatOnboarding.tsx)가 그린다.
+질문 흐름은 [src/lib/profile/onboardingConfig.ts](../src/lib/profile/onboardingConfig.ts)의 `ONBOARDING_STEPS`로 정의되고, UI는 [ChatOnboarding.tsx](../src/components/profile/ChatOnboarding.tsx)가 그린다.
 
 **핵심 코스 (15단계):** 이름 → 나이 → 역할·상황 → 하루하루 → 신경 쓰이는 영역(칩) → **말투 학습 샘플** → 대화 톤 → (미래 전환) → 정체성 한 문장 → 잘 풀렸으면 하는 영역 → **평범한 하루(생생함)** → **미래의 나 말투 샘플** → 편지(adviceLine) → 이번 주 작은 행동 → **분기: "지금 미래의 나 만나기" vs "더 깊게 만들기"**
 
@@ -282,8 +282,8 @@ sequenceDiagram
 
 | 파일 | 역할 |
 | --- | --- |
-| [`chatCases.ts`](../eval/chatCases.ts) | 검사할 대화 상황 모음 (단일 턴 + 멀티턴) |
-| [`goldAnswers.ts`](../eval/goldAnswers.ts) | 각 상황에서 기대하는 답변의 성질 |
+| [`chatCases.ts`](../eval/cases/chatCases.ts) | 검사할 대화 상황 모음 (단일 턴 + 멀티턴) |
+| [`goldAnswers.ts`](../eval/cases/goldAnswers.ts) | 각 상황에서 기대하는 답변의 성질 |
 | [`run.ts`](../eval/run.ts) | `bun run chat:eval` — 실제 호출해 비교 |
 | [`memories.ts`](../eval/memories.ts) | 온보딩 답변 → "미래의 기억" 생성 결과 미리보기 |
 

@@ -6,8 +6,8 @@ import {
   registerDeveloperModeUnlockTap,
   setDeveloperMode,
 } from '../../lib/ai/geminiApiKey'
-import { AlarmSettingsContent } from './AlarmSettingsContent'
-import { AlarmAlertModeSettingsSection } from './AlarmAlertModeSettingsSection'
+import { AlarmSettingsContent } from './alarms/AlarmSettingsContent'
+import { AlarmAlertModeSettingsSection } from './alarms/AlarmAlertModeSettingsSection'
 import { AccountSettingsSection } from './AccountSettingsSection'
 import { AppPermissionsSection } from './AppPermissionsSection'
 import { AiStatusRow } from './AiStatusRow'

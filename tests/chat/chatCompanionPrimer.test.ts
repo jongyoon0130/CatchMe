@@ -258,8 +258,8 @@ describe('지웅님 목소리에 맞추기 (실측 30개 기준)', () => {
 // 둘 다 지웅님 답이 불합격해서 발견했다.
 describe('채점 기준이 정답지를 통과시키는가', () => {
   it('지웅님이 직접 쓴 30개 답이 전부 통과한다', async () => {
-    const { ALL_CASES, CHECKS } = await import('../../eval/chatCases')
-    const { GOLD_ANSWERS } = await import('../../eval/goldAnswers')
+    const { ALL_CASES, CHECKS } = await import('../../eval/cases/chatCases')
+    const { GOLD_ANSWERS } = await import('../../eval/cases/goldAnswers')
     const failed: string[] = []
     for (const c of ALL_CASES) {
       const text = GOLD_ANSWERS[c.id]
@@ -308,7 +308,7 @@ describe('시비·반박엔 변명하지 않는다', () => {
   })
 })
 
-// 여러 턴 케이스 M1~M3(eval/new-cases-multiturn.md, 14턴)에서 관찰한 규칙 2개.
+// 여러 턴 케이스 M1~M3(eval/cases/new-cases-multiturn.md, 14턴)에서 관찰한 규칙 2개.
 // 이전 규칙 `❗매 턴 질문으로 끝내지 말 것`은 틀린 게 아니라 **조건이 빠져 있었다** —
 // 지웅님은 14턴 중 10턴을 질문으로 끝냈고 M1은 네 턴 연속이었다. 사건을 모르는 동안이었다.
 describe('여러 턴 규칙 — 모르는 동안은 묻고, 알고 나면 닫거나 민다', () => {
@@ -349,8 +349,8 @@ describe('여러 턴 규칙 — 모르는 동안은 묻고, 알고 나면 닫거
 // MT는 GOLD_ANSWERS에 없으면 조용히 건너뛴다. 빠지면 바로 알도록 따로 잠근다.
 describe('여러 턴 정답지(MT1~MT3)가 채점을 통과한다', () => {
   it('셋 다 정답지가 있고, 걸어둔 기준을 모두 통과한다', async () => {
-    const { MULTITURN_CASES, CHECKS } = await import('../../eval/chatCases')
-    const { GOLD_ANSWERS } = await import('../../eval/goldAnswers')
+    const { MULTITURN_CASES, CHECKS } = await import('../../eval/cases/chatCases')
+    const { GOLD_ANSWERS } = await import('../../eval/cases/goldAnswers')
     expect(MULTITURN_CASES.length).toBe(3)
     const failed: string[] = []
     for (const c of MULTITURN_CASES) {

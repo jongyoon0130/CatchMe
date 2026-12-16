@@ -14,7 +14,7 @@ import { achievedPlans, activeGoalsLite, readGoalPlansLite, totalDoneCount } fro
 import { ProfileFutureVision } from './ProfileFutureVision'
 import { ProfileDetailSheet } from './ProfileDetailSheet'
 import { SettingsGearButton } from '../settings/SettingsGearButton'
-import { BrandMark } from '../brand/BrandMark'
+import { BrandMark } from '../ui/BrandMark'
 import { APP_NAME } from '../../lib/shared/brand'
 
 interface Props {

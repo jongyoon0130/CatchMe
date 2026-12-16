@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { APP_NAME, APP_TAGLINE } from '../../lib/shared/brand'
-import { CatchMeLogo } from '../brand/CatchMeLogo'
+import { CatchMeLogo } from '../ui/CatchMeLogo'
 import { useAuth } from '../../contexts/AuthContext'
 import { hasLocalData } from '../../lib/sync/syncOrchestrator'
 

@@ -23,7 +23,7 @@ Dashboard → Database → Extensions → **pg_cron**, **pg_net** 켜기
 ### 2. SQL (아직 안 했다면)
 `supabase/migrations/20260728210000_fix_push_subscriptions.sql`  
 `supabase/migrations/20260728220000_alarm_cron_heartbeat.sql`  
-`setup-ready-dwawzmxungglfsluurjv.sql` 의 **② cron** 블록
+`supabase/archive/setup-ready-dwawzmxungglfsluurjv.sql` 의 **② cron** 블록
 
 ### 3. Edge Function 배포
 ```bash

@@ -35,6 +35,10 @@ bun run dev
 3. [chatToPlan.test.ts](../tests/chat/chatToPlan.test.ts)에 한도 직전·한도·한도 초과 사례를 작성합니다. `bun test ./tests/chat/chatToPlan.test.ts`로 바꾼 부분만 빠르게 확인합니다.
 4. 실제 화면에서는 제목과 날짜를 수정한 뒤 취소하면 홈에 추가되지 않는지, **추가**를 누르면 선택한 날짜에 한 번만 저장되는지 확인합니다.
 
+### 화면을 수정할 때
+
+[화면 폴더](../src/components/)에서 실제 탭과 연결된 시작점을 확인합니다. 목표 생성은 [goals/planning/](../src/components/goals/planning/), 할 일 편집은 [goals/tasks/](../src/components/goals/tasks/)에 있습니다. 여러 탭이 함께 쓰는 UI는 [ui/](../src/components/ui/), 스타일은 [styles/](../src/styles/)에 둡니다.
+
 ### 새 로직을 둘 때
 
 [기능별 폴더](../src/lib/)에서 가장 가까운 곳을 고릅니다. 예를 들어 알람을 해제할 때 입력한 문장을 비교하는 코드는 [alarms/dismiss/](../src/lib/alarms/dismiss/), 기기에서 알람을 예약하는 코드는 [alarms/nativeAlarm/](../src/lib/alarms/nativeAlarm/)에 둡니다. 기기 안에서만 저장하는 작업은 [storage/](../src/lib/storage/), 서버와 기록을 합치는 작업은 [sync/](../src/lib/sync/)가 담당합니다.

@@ -10,7 +10,7 @@
 //
 // 후보는 무작위 순서로 섞고 **어느 변형인지 숨긴다** — 라벨을 보면 편향이 생긴다.
 // ---------------------------------------------------------------------------
-import type { ChatCase, Variant } from './chatCases'
+import type { ChatCase, Variant } from './cases/chatCases'
 import type { ApiDialogueMessage } from '../src/lib/ai/selfEngine'
 
 class MemStorage implements Storage {
@@ -29,9 +29,9 @@ globalThis.window ??= {
   location: { pathname: '/index.html', search: '' },
 } as unknown as Window & typeof globalThis
 
-const { ALL_CASES, VARIANTS } = await import('./chatCases')
+const { ALL_CASES, VARIANTS } = await import('./cases/chatCases')
 const { fetchAIResponse, DEFAULT_GEMINI_MODEL } = await import('../src/lib/ai/selfEngine')
-const { seedGoalData, makeProfile } = await import('./fixture')
+const { seedGoalData, makeProfile } = await import('./cases/fixture')
 
 if (!process.env.VERBOSE) console.info = () => {}
 
